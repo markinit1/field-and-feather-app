@@ -1,4 +1,4 @@
-const CACHE = 'ff-v17';
+const CACHE = 'ff-v18';
 const ASSETS = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', e => {
@@ -26,14 +26,36 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Push notification support
+// Push notifications. Firebase Cloud Messaging wraps the message, so the title and
+// text live under "notification" or "data" — not at the top level.
 self.addEventListener('push', e => {
-  const data = e.data ? e.data.json() : {};
+  let payload = {};
+  try { payload = e.data ? e.data.json() : {}; } catch (err) {
+    payload = { data: { body: e.data ? e.data.text() : '' } };
+  }
+  const n = payload.notification || {};
+  const d = payload.data || {};
+  const title = n.title || d.title || 'Field & Feather';
+  const body = n.body || d.body || '';
   e.waitUntil(
-    self.registration.showNotification(data.title || 'Field & Feather', {
-      body: data.body || '',
+    self.registration.showNotification(title, {
+      body: body,
       icon: '/icon-192.png',
-      badge: '/icon-192.png'
+      badge: '/icon-192.png',
+      tag: d.tag || undefined,
+      data: { url: d.url || '/' }
+    })
+  );
+});
+
+// Tapping a notification opens the app (or focuses it if already open).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow(url);
     })
   );
 });

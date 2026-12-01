@@ -20,6 +20,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#0d1b0f;--bg2:#132016;--bg3:#1a2b1d;--card:#1f3323;--card2:#243c28;--accent:#8fb87a;--accent2:#c4a45a;--accent3:#5a8c6e;--text:#e8f0e2;--text2:#a8bfa0;--text3:#6b8c62;--border:#2d4a30;--red:#c4614a;--gold:#c4a45a;--danger:#c4614a;--sunrise:#e8a040;--sunset:#c4614a}
@@ -434,6 +435,9 @@ input[type=file]{display:none}
     <div class="divider"></div>
     <div class="form-group"><label class="form-label">Season</label><select class="form-input" id="season-select" onchange="setSeason(this.value)"></select></div>
     <div class="divider"></div>
+    <button class="btn btn-outline" id="test-notif-btn" onclick="sendTestNotification()"><i class="ti ti-bell-ringing"></i> Send Test Notification</button>
+    <div id="test-notif-status" style="font-size:12px;color:var(--text3);margin-top:6px"></div>
+    <div class="divider"></div>
     <button class="btn btn-outline" onclick="openGearLocker()"><i class="ti ti-briefcase"></i> Manage Gear Locker</button>
     <div class="divider"></div>
     <button class="btn btn-outline" onclick="closeSheet();showScreen('dog',null)"><i class="ti ti-paw"></i> Dog Profile</button>
@@ -527,7 +531,7 @@ input[type=file]{display:none}
 <div class="sheet" id="sheet-ai-settings">
   <div class="sheet-handle"></div><div class="sheet-title">AI Settings</div>
   <div style="padding:16px 20px 40px">
-    <div class="form-group"><label class="form-label">Anthropic API Key</label><input type="password" class="form-input" id="api-key-input" placeholder="sk-ant-..."><div style="font-size:12px;color:var(--text3);margin-top:6px">Stored only on this device. Get yours at console.anthropic.com</div></div>
+    <div class="form-group"><label class="form-label">Anthropic API Key</label><input type="password" class="form-input" id="api-key-input" placeholder="sk-ant-..."><div style="font-size:12px;color:var(--text3);margin-top:6px">Saved to your account so it works on all your devices. Get yours at console.anthropic.com</div></div>
     <div class="form-group"><label class="form-label">Your Flyway</label><select class="form-input" id="flyway-select"><option value="">Select flyway...</option><option>Pacific Flyway</option><option>Central Flyway</option><option>Mississippi Flyway</option><option>Atlantic Flyway</option></select></div>
     <div class="form-group"><label class="form-label">Reference Documents</label><div id="docs-list"></div><button class="btn btn-outline" style="margin-top:10px" onclick="document.getElementById('doc-input').click()"><i class="ti ti-upload"></i> Upload Document</button><input type="file" id="doc-input" accept=".pdf,.txt,.csv" multiple onchange="uploadDocs(this)"></div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px"><button class="btn btn-primary" onclick="saveAISettings()"><i class="ti ti-device-floppy"></i> Save</button><button class="btn btn-outline" onclick="closeSheet()">Cancel</button></div>
@@ -776,9 +780,16 @@ async function deleteHuntDoc(id){
   await Promise.all(existing.docs.map(function(d){return d.ref.delete();}));
   await userDocPath().collection('hunts').doc(id).delete();
 }
-async function saveUpcomingDoc(u){
+// Reminder status (notified3day/1day/Morning) is owned by the server-side reminder
+// function. Normal saves leave it untouched so a stale copy on this device can never
+// reset it. Pass {resetReminders:true} only for a new hunt or a schedule change.
+var REMINDER_FLAGS=['notified3day','notified1day','notifiedMorning'];
+async function saveUpcomingDoc(u,opts){
   if(!currentUser)throw new Error('Not signed in.');
-  await userDocPath().collection('upcoming').doc(u.id).set(u);
+  var data=Object.assign({},u);
+  if(opts&&opts.resetReminders){REMINDER_FLAGS.forEach(function(k){data[k]=false;});}
+  else{REMINDER_FLAGS.forEach(function(k){delete data[k];});}
+  await userDocPath().collection('upcoming').doc(u.id).set(data,{merge:true});
 }
 async function deleteUpcomingDoc(id){
   if(!currentUser)throw new Error('Not signed in.');
@@ -1895,8 +1906,16 @@ async function saveUpcoming(){
     if(existing){u.logged=existing.logged;u.createdAt=existing.createdAt;u.forecastTemp=existing.forecastTemp;u.forecastTempLow=existing.forecastTempLow;u.forecastWind=existing.forecastWind;u.forecastWindDir=existing.forecastWindDir;u.forecastPrecip=existing.forecastPrecip;u.forecastSky=existing.forecastSky;u.forecastCloud=existing.forecastCloud;u.suitability=existing.suitability;u.forecastUpdated=existing.forecastUpdated;}
   }
   Object.keys(u).forEach(function(k){if(u[k]===undefined)u[k]=null;});
+  var resetReminders=true;
+  if(editingUpcomingId){
+    var prev=db.upcoming.find(function(x){return x.id===editingUpcomingId;});
+    if(prev&&prev.date===u.date&&(prev.time||'')===(u.time||'')&&(prev.manualShootStart||null)===(u.manualShootStart||null)&&String(prev.lat||'')===String(u.lat||'')&&String(prev.lon||'')===String(u.lon||'')){
+      resetReminders=false;
+      REMINDER_FLAGS.forEach(function(k){u[k]=!!prev[k];});
+    }
+  }
   try{
-    await saveUpcomingDoc(u);
+    await saveUpcomingDoc(u,{resetReminders:resetReminders});
     if(editingUpcomingId){
       var idx=db.upcoming.findIndex(function(x){return x.id===editingUpcomingId;});
       if(idx>=0)db.upcoming[idx]=u;else db.upcoming.push(u);
@@ -2013,6 +2032,8 @@ let messaging=null;
 try{messaging=firebase.messaging();}catch(e){}
 // Reminders are sent server-side by a scheduled Cloud Function — this just registers
 // this device's push token with Firestore so the function knows where to send them.
+// Push tokens can rotate (iOS especially), so re-sync whenever the app comes back to the foreground.
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')syncFcmToken();});
 async function syncFcmToken(){
   if(!messaging||!('Notification' in window)||Notification.permission!=='granted'||!currentUser)return;
   try{
@@ -2021,11 +2042,26 @@ async function syncFcmToken(){
     if(token)await userDocPath().collection('meta').doc('app').set({fcmToken:token},{merge:true});
   }catch(e){console.warn('FCM token sync failed:',e);}
 }
-if(messaging){
-  messaging.onMessage(function(payload){
-    var d=payload.data||{};
-    new Notification(d.title||'Field & Feather',{body:d.body||'',icon:'/icon-192.png'});
-  });
+async function showLocalNotification(title,body){
+  try{var reg=await swRegistrationPromise;if(reg&&reg.showNotification){await reg.showNotification(title,{body:body,icon:'/icon-192.png',badge:'/icon-192.png'});return;}}catch(e){}
+  try{new Notification(title,{body:body,icon:'/icon-192.png'});}catch(e){}
+}
+async function sendTestNotification(){
+  var st=document.getElementById('test-notif-status'),btn=document.getElementById('test-notif-btn');
+  if(!('Notification' in window)){st.textContent='This browser does not support notifications. On iPhone, open Field & Feather from your Home Screen.';return;}
+  if(Notification.permission!=='granted'){
+    var p=await Notification.requestPermission();
+    if(p!=='granted'){st.textContent='Notifications are blocked. Turn them on in iPhone Settings → Notifications → Field & Feather.';return;}
+  }
+  btn.disabled=true;st.textContent='Sending…';
+  try{
+    await syncFcmToken();
+    var call=firebase.app().functions('us-central1').httpsCallable('sendTestNotification');
+    var res=await call({});
+    st.textContent='Sent! It should arrive in a few seconds'+(res&&res.data&&res.data.sentAt?' ('+res.data.sentAt+')':'')+'. If it doesn\'t, screenshot this screen.';
+  }catch(e){
+    st.textContent='Test failed: '+(e&&e.message?e.message:'Unknown error');
+  }finally{btn.disabled=false;}
 }
 async function requestNotifPermission(){
   if(!('Notification' in window)){alert('Notifications not supported.');return;}
@@ -2033,7 +2069,7 @@ async function requestNotifPermission(){
   if(p==='granted'){
     document.getElementById('notif-prompt').style.display='none';
     await syncFcmToken();
-    new Notification('Field & Feather',{body:'Notifications enabled! Reminders will now arrive even when the app is closed.',icon:'/icon-192.png'});
+    showLocalNotification('Field & Feather','Notifications enabled! Reminders will now arrive even when the app is closed.');
   }else alert('Permission denied. Enable in your browser settings.');
 }
 function renderUpcoming(){
