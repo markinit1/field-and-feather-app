@@ -1,5 +1,5 @@
-const CACHE = 'ff-v18';
-const ASSETS = ['/', '/index.html', '/manifest.json'];
+const CACHE = 'ff-v19';
+const ASSETS = ['/', '/index.html', '/manifest.json', '/logo-mark.svg', '/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));

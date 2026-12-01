@@ -6,10 +6,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Field &amp; Feather">
-<meta name="theme-color" content="#0d1b0f">
+<meta name="theme-color" content="#081B13">
 <link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/feather-mark.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- iOS launch screens (shown while the app starts) -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/launch-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/launch-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/launch-750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/launch-640x1136.png">
 <title>Field &amp; Feather</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -75,7 +89,14 @@ textarea.form-input{resize:vertical;min-height:80px}
 .tabs{display:flex;gap:2px;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:16px}
 .tab{flex:1;text-align:center;padding:7px;font-size:12px;border-radius:8px;cursor:pointer;color:var(--text3);transition:all 0.2s;font-weight:500;border:none;background:none}
 .tab.active{background:var(--card2);color:var(--text)}
-#splash{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity 0.8s}
+#splash{position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 42%,#163324 0,#0c2418 27.9vh,#071710 62vh);transition:opacity 0.8s}
+.splash-group{position:absolute;left:0;right:0;top:47%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
+.splash-mark{width:190px;height:138px;display:block}
+.splash-title{font-family:'Playfair Display',serif;font-weight:400;font-size:40px;line-height:48px;color:#F4F0E2;margin-top:22px;white-space:nowrap}
+.splash-sub{display:flex;align-items:center;gap:10px;margin-top:10px;font-family:'DM Sans',sans-serif;font-weight:500;font-size:12px;line-height:16px;letter-spacing:5px;margin-right:-5px;text-transform:uppercase;color:#A6B577}
+.splash-sub span{width:24px;height:1px;background:rgba(166,181,119,0.6)}
+.splash-sub span:last-child{margin-left:-5px}
+.splash-tag{position:absolute;left:0;right:0;bottom:52px;text-align:center;font-family:'Playfair Display',serif;font-size:14px;line-height:18px;color:#7D9153}
 #splash.hide{opacity:0;pointer-events:none}
 input[type=file]{display:none}
 .hunt-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:background 0.2s}
@@ -178,20 +199,32 @@ input[type=file]{display:none}
 .search-result-item{padding:11px 14px;font-size:13px;color:var(--text2);cursor:pointer;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
 .search-result-item:hover{background:var(--card2)}
 .search-result-item:last-child{border-bottom:none}
+.ks-chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.ks-chip{flex-shrink:0;background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:20px;padding:6px 14px;font-size:13px;font-family:inherit;cursor:pointer}
+.ks-chip.active{background:var(--accent);border-color:var(--accent);color:#0d1b0f;font-weight:500}
+.ks-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:16px;cursor:pointer}
+.ks-section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.ks-h{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px}
+.ks-line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.ks-line span:nth-child(2){flex:1;text-align:right;color:var(--text2)}
+.ks-line b{min-width:44px;text-align:right;color:var(--accent);font-weight:500}
+.ks-bar{height:4px;background:var(--bg3);border-radius:2px;margin-top:3px;overflow:hidden}.ks-bar div{height:100%;background:var(--accent)}
+.ks-day{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}.ks-day:last-child{border-bottom:none}
+.ks-file{font-size:13px;padding:6px 0;color:var(--text2)}
+.ks-spin{display:inline-block;animation:ksspin 1s linear infinite}@keyframes ksspin{to{transform:rotate(360deg)}}
+.ks-prev-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}.ks-prev-row input[type=checkbox]{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.ks-area-sel{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:12px;padding:2px 4px;max-width:130px}
+.ks-tag{font-size:10px;background:var(--bg3);color:var(--accent2);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}
 </style>
 </head>
 <body>
 <div id="splash">
-  <svg width="110" height="110" viewBox="0 0 177 177" style="margin-bottom:4px">
-    <path d="M 100.62 6.39 L 100.39 7.38 C 97.93 9.45 94.18 10.01 91.24 11.33 C 84.63 13.42 78.40 16.80 72.70 20.72 C 68.92 23.27 66.18 26.96 62.34 29.38 C 59.22 31.74 58.50 35.15 55.87 37.93 C 55.11 38.74 54.68 39.66 54.28 40.69 C 59.89 35.61 64.76 29.83 71.15 26.18 C 75.42 23.23 79.31 20.32 84.61 19.55 C 93.54 16.42 102.45 13.98 112.00 14.15 C 116.54 14.55 120.95 15.24 125.42 16.12 C 125.31 17.96 124.09 16.98 122.63 17.51 C 126.28 17.30 130.10 19.40 133.49 20.68 C 133.22 20.12 132.95 19.55 132.68 18.98 C 135.84 18.87 139.23 21.55 141.80 23.19 C 143.99 24.73 147.28 26.38 148.17 29.05 C 146.42 29.51 145.52 27.63 143.94 27.26 C 138.53 26.32 133.47 24.67 128.00 24.08 C 122.34 23.86 116.65 24.25 110.98 24.32 C 109.53 24.31 108.39 24.93 107.17 25.62 C 114.12 26.43 121.04 25.47 128.00 27.12 C 134.40 28.07 140.48 30.55 145.82 34.20 C 151.76 39.63 156.70 46.18 158.74 54.09 C 159.77 60.04 159.51 65.87 158.62 71.82 C 157.50 70.09 158.34 67.46 157.28 65.69 C 155.86 62.97 154.08 60.65 153.41 57.58 C 151.44 53.10 148.51 48.53 144.41 45.71 C 140.34 42.71 136.20 39.83 131.91 37.15 C 127.32 34.57 122.07 33.89 117.40 31.39 C 117.56 32.64 117.83 33.09 119.09 33.40 C 122.52 34.19 125.57 35.89 128.96 36.79 C 134.25 40.34 139.90 42.97 144.81 47.13 C 149.01 51.60 151.75 57.55 153.57 63.36 C 154.74 69.34 153.75 74.80 152.65 80.68 C 151.41 84.08 150.58 87.30 147.84 89.85 C 145.98 91.59 143.92 94.47 141.27 94.77 C 143.74 91.08 146.74 88.33 147.72 83.92 C 150.42 75.46 148.90 66.24 144.20 58.78 C 138.98 49.25 129.31 43.49 118.88 41.29 C 114.49 40.89 110.29 40.31 106.00 40.81 C 94.89 40.97 83.75 45.27 74.84 51.83 C 69.46 56.52 64.84 61.89 61.27 68.09 C 56.75 77.50 54.66 88.68 56.63 99.00 C 57.19 102.73 58.51 106.19 59.39 109.86 C 59.96 111.81 61.28 113.37 61.08 115.44 C 59.36 115.58 59.17 112.93 58.45 111.72 C 58.83 113.79 59.59 115.70 60.29 117.67 C 60.46 117.00 60.62 116.32 60.79 115.65 L 61.75 115.94 C 65.60 124.70 71.26 133.40 78.13 140.08 C 77.98 140.58 77.83 141.08 77.68 141.58 C 79.28 142.90 80.66 145.02 82.63 145.72 C 81.45 144.26 78.73 142.85 78.67 140.90 C 80.80 141.34 82.42 143.56 84.19 144.78 C 90.73 150.49 97.64 155.61 105.34 159.67 C 107.60 160.92 110.47 161.36 112.46 162.98 C 110.32 165.66 106.04 164.79 103.00 165.21 C 95.23 166.68 86.89 166.29 79.00 166.06 C 69.32 165.32 60.16 162.58 51.31 158.67 C 43.68 154.77 35.90 151.26 30.95 143.94 C 33.41 144.28 35.59 146.28 37.91 147.20 C 43.77 150.19 49.75 150.37 56.05 151.67 C 58.52 152.12 61.23 151.76 63.73 151.57 C 60.77 149.89 57.75 150.40 54.56 149.52 C 52.01 148.89 49.43 148.39 46.87 147.83 L 46.56 146.62 C 47.89 146.44 49.25 146.42 50.62 146.56 C 48.54 146.03 46.49 145.60 44.36 145.35 C 45.71 145.62 46.41 146.19 46.47 147.07 C 44.27 147.33 42.68 146.17 40.80 145.25 C 36.73 143.03 32.53 141.02 28.96 138.16 C 20.95 132.16 15.20 123.57 11.58 114.33 C 10.29 110.03 7.94 105.35 7.97 100.85 C 9.62 100.98 9.71 102.42 10.41 103.61 C 12.37 108.58 16.32 111.00 19.76 115.25 C 24.92 119.47 29.56 123.68 36.25 125.28 C 35.79 125.79 35.29 126.23 34.75 126.62 C 37.04 127.44 39.23 127.63 41.66 127.56 C 40.34 127.43 39.03 127.29 37.72 127.14 C 37.79 126.31 38.54 125.80 39.96 125.60 C 37.86 124.00 35.26 123.42 33.12 121.83 C 26.45 117.00 19.93 111.32 15.88 104.04 C 13.39 98.52 11.45 92.91 10.04 87.03 C 9.82 80.20 9.38 73.61 10.90 67.00 C 11.63 61.59 14.47 57.03 16.80 51.93 C 18.98 49.38 21.06 45.66 23.98 44.02 C 20.26 53.28 18.68 63.17 21.12 73.01 C 22.40 79.88 25.20 86.27 29.01 92.11 C 29.60 93.38 30.48 94.04 31.60 94.81 C 31.59 94.05 31.57 93.29 31.55 92.54 C 31.07 92.65 30.60 92.76 30.12 92.87 C 28.20 87.37 27.13 81.78 26.27 76.01 C 26.50 66.67 27.41 57.69 30.88 48.93 C 33.10 43.56 36.46 38.56 39.80 33.83 C 41.07 32.47 42.38 30.35 44.21 29.80 C 44.34 30.36 44.47 30.92 44.59 31.47 C 45.73 30.03 46.97 28.78 48.38 27.60 C 48.03 27.11 47.68 26.62 47.33 26.12 C 53.74 20.96 60.84 16.83 68.24 13.28 C 71.33 12.09 73.89 10.54 77.33 11.01 C 76.81 11.54 76.28 12.06 75.75 12.58 C 77.26 12.18 78.76 11.78 80.30 11.52 C 79.08 11.36 78.59 11.37 77.72 10.30 C 80.14 9.69 82.49 9.02 85.00 8.91 C 88.83 8.74 92.17 7.14 96.00 7.12 C 97.60 7.16 99.08 6.77 100.62 6.39 Z"
-          fill="var(--accent2)"/>
-  </svg>
-  <div style="font-family:'Playfair Display',serif;font-size:42px;color:var(--accent2);letter-spacing:0.5px">Field &amp; Feather</div>
-  <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-    <div style="width:24px;height:1px;background:var(--text3)"></div>
-    <div style="font-size:12px;color:var(--text3);letter-spacing:3px;text-transform:uppercase">Hunting Journal</div>
-    <div style="width:24px;height:1px;background:var(--text3)"></div>
+  <div class="splash-group">
+    <img src="/logo-mark.svg" alt="" width="190" height="138" class="splash-mark">
+    <div class="splash-title">Field &amp; Feather</div>
+    <div class="splash-sub"><span></span>Hunting Journal<span></span></div>
   </div>
+  <div class="splash-tag">The field. The feather. The story.</div>
 </div>
 <div id="wallpaper"></div>
 <div id="auth-screen" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;position:relative;z-index:2">
@@ -305,7 +338,7 @@ input[type=file]{display:none}
 <!-- STATS -->
 <div class="screen" id="screen-stats">
   <div class="header"><div><div class="header-title">Statistics</div></div></div>
-  <div class="page-content"><div class="section"><div class="tabs"><button class="tab active" onclick="switchStatTab('season',this)">Season</button><button class="tab" onclick="switchStatTab('species',this)">Species</button><button class="tab" onclick="switchStatTab('career',this)">Career</button></div><div id="stats-content"></div></div></div>
+  <div class="page-content"><div class="section"><div class="tabs"><button class="tab active" onclick="switchStatTab('season',this)">Season</button><button class="tab" onclick="switchStatTab('species',this)">Species</button><button class="tab" onclick="switchStatTab('career',this)">Career</button><button class="tab" onclick="switchStatTab('areas',this)">Areas</button></div><div id="stats-content"></div></div></div>
 </div>
 
 <!-- AI -->
@@ -538,6 +571,28 @@ input[type=file]{display:none}
   </div>
 </div>
 
+<!-- Kill sheet import -->
+<input type="file" id="ks-file-input" multiple accept=".pdf,.xlsx,.xls,.xlsm,.csv,application/pdf" style="display:none" onchange="ksHandleFiles(this)">
+<div class="sheet" id="sheet-ks-import">
+  <div class="sheet-handle"></div><div class="sheet-title">Import Kill Sheets</div>
+  <div style="padding:12px 20px 40px">
+    <div id="ks-import-progress"></div>
+    <div id="ks-preview"></div>
+    <div id="ks-save-row" style="display:none;flex-direction:column;gap:10px;margin-top:16px"><button class="btn btn-primary" id="ks-save-btn" onclick="ksSavePending()"><i class="ti ti-device-floppy"></i> Save to Area Reports</button><button class="btn btn-outline" onclick="ksPending=[];closeSheet()">Cancel</button></div>
+  </div>
+</div>
+<div class="sheet" id="sheet-ks-areas">
+  <div class="sheet-handle"></div><div class="sheet-title">Kill Sheet Areas</div>
+  <div style="padding:12px 20px 40px">
+    <div id="ks-areas-list"></div>
+    <div style="font-size:12px;color:var(--text3);margin:16px 0 8px">Add an area. "Matches" are words that appear in that area's report name, so imports get sorted automatically.</div>
+    <div class="form-group"><label class="form-label">Short code</label><input class="form-input" id="ks-new-id" placeholder="KERN"></div>
+    <div class="form-group"><label class="form-label">Area name</label><input class="form-input" id="ks-new-name" placeholder="Kern NWR"></div>
+    <div class="form-group"><label class="form-label">Matches (comma separated)</label><input class="form-input" id="ks-new-aliases" placeholder="kern"></div>
+    <div style="display:flex;flex-direction:column;gap:10px"><button class="btn btn-primary" onclick="addKsArea()"><i class="ti ti-plus"></i> Add Area</button><button class="btn btn-outline" onclick="closeSheet()">Done</button></div>
+  </div>
+</div>
+
 <!-- Hunt Detail -->
 <div class="sheet" id="sheet-detail"><div class="sheet-handle"></div><div style="padding:0 20px 40px" id="detail-content"></div></div>
 <!-- Location Detail -->
@@ -723,6 +778,7 @@ async function initFirestoreSync(){
   document.getElementById('ai-status-text').textContent=(db.aiSettings&&db.aiSettings.apiKey)?'Ready':'No API key';
   suppressSaves=false;
   syncFcmToken();
+  loadKillSheets();
   setTimeout(function(){document.getElementById('splash').classList.add('hide');renderDashboard();},800);
 }
 
@@ -2341,7 +2397,7 @@ function openHuntDetail(id){
   var shootH='';
   if(h.lat){var tt=getSunTimes(h.date,parseFloat(h.lat),parseFloat(h.lon));if(tt){var ss=new Date(tt.sunrise.getTime()-30*60000);shootH='<div class="shoot-block" style="margin-bottom:16px"><div class="shoot-block-title"><i class="ti ti-sun" style="color:var(--sunrise)"></i> Shooting Hours (this hunt)</div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunrise" style="color:var(--sunrise)"></i>Sunrise</div><div class="shoot-val c-sunrise">'+fmt12(tt.sunrise)+'</div></div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-alarm" style="color:var(--accent)"></i>Shoot Start</div><div class="shoot-val c-shoot">'+fmt12(ss)+'</div></div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunset" style="color:var(--sunset)"></i>Sunset</div><div class="shoot-val c-sunset">'+fmt12(tt.sunset)+'</div></div></div>';}}
   var mapH='';if(h.lat)mapH='<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Location</div><div id="detail-map-'+h.id+'" style="height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--border)"></div></div>';
-  document.getElementById('detail-content').innerHTML='<div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px">'+ds+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+h.location+'</div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="editHunt(\''+h.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-danger btn-sm" onclick="deleteHunt(\''+h.id+'\')"><i class="ti ti-trash"></i></button></div></div>'+shootH+(h.temp||h.wind||h.sky?'<div class="weather-strip" style="margin-bottom:16px">'+(h.temp?'<div class="weather-item"><i class="ti ti-thermometer"></i><div class="weather-val">'+h.temp+'°</div><div class="weather-lbl">'+(h.tempLow?'High':'Temp')+'</div></div>':'')+(h.tempLow?'<div class="weather-item"><i class="ti ti-temperature-minus"></i><div class="weather-val">'+h.tempLow+'°</div><div class="weather-lbl">Low</div></div>':'')+(h.wind?'<div class="weather-item"><i class="ti ti-wind"></i><div class="weather-val">'+h.wind+(h.windDir?' '+h.windDir:'')+'</div><div class="weather-lbl">Wind</div></div>':'')+(h.sky?'<div class="weather-item"><i class="ti ti-cloud"></i><div class="weather-val" style="font-size:11px">'+h.sky+'</div><div class="weather-lbl">Sky</div></div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Shooting</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+sp+'</div><div class="stat-lbl">Shot %</div></div><div class="stat"><div class="stat-val">'+h.hits+'</div><div class="stat-lbl">Hits</div></div><div class="stat"><div class="stat-val">'+h.shots+'</div><div class="stat-lbl">Shots</div></div></div></div><div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Harvest</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+rp+'</div><div class="stat-lbl">Retrieve %</div></div><div class="stat"><div class="stat-val">'+h.harvested+'</div><div class="stat-lbl">Harvested</div></div><div class="stat"><div class="stat-val">'+h.lost+'</div><div class="stat-lbl">Lost</div></div></div></div>'+(h.dogMade||h.dogAtt?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Dog</div><div class="stat-row" style="grid-template-columns:1fr 1fr 1fr 1fr"><div class="stat"><div class="stat-val">'+dp+'</div><div class="stat-lbl">Success</div></div><div class="stat"><div class="stat-val">'+h.dogMade+'</div><div class="stat-lbl">Made</div></div><div class="stat"><div class="stat-val">'+(h.dogMarks||0)+'</div><div class="stat-lbl">Marks</div></div><div class="stat"><div class="stat-val">'+(h.dogBlinds||0)+'</div><div class="stat-lbl">Blinds</div></div></div>'+(h.dogNotes?'<div style="font-size:13px;color:var(--text2);margin-top:8px;font-style:italic">'+h.dogNotes+'</div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Species</div>'+sHTML+'</div>'+(h.notes?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Notes</div><div style="font-size:14px;color:var(--text2);line-height:1.6">'+h.notes+'</div></div>':'')+pH+mapH+'<div style="margin-top:16px"><button class="btn btn-outline" onclick="askAboutHunt(\''+h.id+'\')"><i class="ti ti-message-chatbot"></i> Ask AI about this hunt</button></div>';
+  document.getElementById('detail-content').innerHTML='<div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px">'+ds+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+h.location+'</div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="editHunt(\''+h.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-danger btn-sm" onclick="deleteHunt(\''+h.id+'\')"><i class="ti ti-trash"></i></button></div></div>'+ksHuntCompareHTML(h)+shootH+(h.temp||h.wind||h.sky?'<div class="weather-strip" style="margin-bottom:16px">'+(h.temp?'<div class="weather-item"><i class="ti ti-thermometer"></i><div class="weather-val">'+h.temp+'°</div><div class="weather-lbl">'+(h.tempLow?'High':'Temp')+'</div></div>':'')+(h.tempLow?'<div class="weather-item"><i class="ti ti-temperature-minus"></i><div class="weather-val">'+h.tempLow+'°</div><div class="weather-lbl">Low</div></div>':'')+(h.wind?'<div class="weather-item"><i class="ti ti-wind"></i><div class="weather-val">'+h.wind+(h.windDir?' '+h.windDir:'')+'</div><div class="weather-lbl">Wind</div></div>':'')+(h.sky?'<div class="weather-item"><i class="ti ti-cloud"></i><div class="weather-val" style="font-size:11px">'+h.sky+'</div><div class="weather-lbl">Sky</div></div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Shooting</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+sp+'</div><div class="stat-lbl">Shot %</div></div><div class="stat"><div class="stat-val">'+h.hits+'</div><div class="stat-lbl">Hits</div></div><div class="stat"><div class="stat-val">'+h.shots+'</div><div class="stat-lbl">Shots</div></div></div></div><div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Harvest</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+rp+'</div><div class="stat-lbl">Retrieve %</div></div><div class="stat"><div class="stat-val">'+h.harvested+'</div><div class="stat-lbl">Harvested</div></div><div class="stat"><div class="stat-val">'+h.lost+'</div><div class="stat-lbl">Lost</div></div></div></div>'+(h.dogMade||h.dogAtt?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Dog</div><div class="stat-row" style="grid-template-columns:1fr 1fr 1fr 1fr"><div class="stat"><div class="stat-val">'+dp+'</div><div class="stat-lbl">Success</div></div><div class="stat"><div class="stat-val">'+h.dogMade+'</div><div class="stat-lbl">Made</div></div><div class="stat"><div class="stat-val">'+(h.dogMarks||0)+'</div><div class="stat-lbl">Marks</div></div><div class="stat"><div class="stat-val">'+(h.dogBlinds||0)+'</div><div class="stat-lbl">Blinds</div></div></div>'+(h.dogNotes?'<div style="font-size:13px;color:var(--text2);margin-top:8px;font-style:italic">'+h.dogNotes+'</div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Species</div>'+sHTML+'</div>'+(h.notes?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Notes</div><div style="font-size:14px;color:var(--text2);line-height:1.6">'+h.notes+'</div></div>':'')+pH+mapH+'<div style="margin-top:16px"><button class="btn btn-outline" onclick="askAboutHunt(\''+h.id+'\')"><i class="ti ti-message-chatbot"></i> Ask AI about this hunt</button></div>';
   openSheet('sheet-detail');
   loadHuntPhotos(h.id).then(function(photos){
     var el=document.getElementById('detail-photos-'+h.id);
@@ -2510,7 +2566,8 @@ function saveDogProfile(){if(!db.dog)db.dog={};db.dog.name=document.getElementBy
 // STATS
 // ═══════════════════════════════════════════════
 function renderStats(tab){
-  var content=document.getElementById('stats-content');var season=db.settings.season;
+  if(tab==='areas'){renderAreaReports();return;}
+  var content=document.getElementById('stats-content');content.dataset.tab=tab;var season=db.settings.season;
   if(tab==='season'){
     var hunts=db.hunts.filter(function(h){return h.season===season;});if(!hunts.length){content.innerHTML='<div style="text-align:center;padding:40px 0;color:var(--text3)">No hunts this season</div>';return;}
     var shots=hunts.reduce(function(a,h){return a+h.shots;},0),hits=hunts.reduce(function(a,h){return a+h.hits;},0),harv=hunts.reduce(function(a,h){return a+h.harvested;},0),lost=hunts.reduce(function(a,h){return a+h.lost;},0),dm=hunts.reduce(function(a,h){return a+h.dogMade;},0),da=hunts.reduce(function(a,h){return a+h.dogAtt;},0),birds=hunts.reduce(function(a,h){return a+(h.species.reduce(function(b,s){return b+s.count;},0)||h.harvested);},0);
@@ -2527,6 +2584,354 @@ function renderStats(tab){
     content.innerHTML='<div style="text-align:center;font-size:13px;color:var(--text3);margin-bottom:16px">All-time career</div><div class="stat-row"><div class="stat"><div class="stat-val">'+all.length+'</div><div class="stat-lbl">Hunts</div></div><div class="stat"><div class="stat-val">'+birds2+'</div><div class="stat-lbl">Birds</div></div></div><div class="stat-row three"><div class="stat"><div class="stat-val">'+(shots2>0?Math.round((hits2/shots2)*100)+'%':'—')+'</div><div class="stat-lbl">Career %</div></div><div class="stat"><div class="stat-val">'+shots2+'</div><div class="stat-lbl">Shots</div></div><div class="stat"><div class="stat-val">'+hits2+'</div><div class="stat-lbl">Hits</div></div></div><div class="stat-row"><div class="stat"><div class="stat-val">'+((harv2+lost2)>0?Math.round((harv2/(harv2+lost2))*100)+'%':'—')+'</div><div class="stat-lbl">Retrieve %</div></div><div class="stat"><div class="stat-val">'+(da2>0?Math.round((dm2/da2)*100)+'%':'—')+'</div><div class="stat-lbl">Dog %</div></div></div><div style="margin-top:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Birds by Season</div>'+Object.entries(seaMap).map(function(kv){return'<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">'+kv[0]+'</span><span style="color:var(--accent)">'+kv[1]+' birds</span></div>';}).join('')+'</div>';
   }
 }
+// ═══════════════════════════════════════════════
+// KILL SHEETS — area harvest history (SJWA, IWA, + user-added areas)
+// Stored at users/{uid}/killSheets/{areaId}_{YYYY-MM-DD}, one record per area per hunt day.
+// Main metric: ducks + geese per hunter (coots tracked separately, since SJWA counts
+// coots in its official average and IWA does not).
+// ═══════════════════════════════════════════════
+var KS_DEFAULT_AREAS=[
+  {id:'SJWA',name:'San Jacinto WA',aliases:['san jacinto','sjwa']},
+  {id:'IWA',name:'Imperial WA (Wister)',aliases:['imperial','wister','iwa']}
+];
+var KS_SPECIES_GROUP={
+  'Mallard':'duck','Gadwall':'duck','American Wigeon':'duck','Northern Pintail':'duck','Green-winged Teal':'duck','Cinnamon Teal':'duck','Blue-winged Teal':'duck','Northern Shoveler':'duck','Redhead':'duck','Canvasback':'duck','Ring-necked Duck':'duck','Scaup':'duck','Bufflehead':'duck','Goldeneye':'duck','Ruddy Duck':'duck','Wood Duck':'duck','Whistling Duck':'duck','Other Duck':'duck',
+  'Canada Goose':'goose','Cackling Goose':'goose','Greater White-fronted Goose':'goose','Snow Goose':'goose',"Ross's Goose":'goose','Aleutian Goose':'goose','Other Goose':'goose',
+  'American Coot':'coot','Common Gallinule':'coot'
+};
+var KS_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var ksArea=null, ksChart=null, ksPending=[], ksImporting=false;
+db.killSheets=[];
+
+function ksEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ksAreas(){return(db.settings&&db.settings.ksAreas&&db.settings.ksAreas.length)?db.settings.ksAreas:KS_DEFAULT_AREAS;}
+function ksAreaById(id){return ksAreas().find(function(a){return a.id===id;})||null;}
+function ksMatchArea(text){
+  var t=String(text||'').toLowerCase();if(!t)return null;
+  var areas=ksAreas();
+  for(var i=0;i<areas.length;i++){
+    var a=areas[i];var keys=[a.id,a.name].concat(a.aliases||[]);
+    for(var j=0;j<keys.length;j++){var k=String(keys[j]||'').toLowerCase().trim();if(k&&t.indexOf(k)>=0)return a.id;}
+  }
+  return null;
+}
+function ksSeasonOf(date){var y=+date.slice(0,4),m=+date.slice(5,7);var s=m>=8?y:y-1;return s+'-'+String((s+1)%100).padStart(2,'0');}
+function ksDow(date){return KS_DOW[new Date(date+'T12:00:00').getDay()];}
+// Week of season, counted from Oct 1 of the season's first year
+function ksWeek(date){var s=+ksSeasonOf(date).slice(0,4);var d0=new Date(s+'-10-01T12:00:00');return Math.floor((new Date(date+'T12:00:00')-d0)/(7*86400000));}
+function ksWeekLabel(season,w){var s=+season.slice(0,4);var d=new Date(s+'-10-01T12:00:00');d.setDate(d.getDate()+w*7);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function ksAvg(birds,hunters){return hunters>0?birds/hunters:0;}
+function ksFmt(n){return(Math.round(n*100)/100).toFixed(2);}
+function ksShortDate(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+
+async function loadKillSheets(){
+  if(!currentUser)return;
+  try{
+    var snap=await userDocPath().collection('killSheets').get();
+    var arr=[];snap.forEach(function(d){arr.push(d.data());});
+    arr.sort(function(a,b){return a.date<b.date?1:-1;});
+    db.killSheets=arr;
+    var c=document.getElementById('stats-content');
+    if(c&&c.dataset.tab==='areas')renderAreaReports();
+  }catch(e){console.warn('Kill sheet load failed:',e);}
+}
+
+// ── Import: read files with Claude (BYO key) ─────────────────────
+var KS_TOOL={
+  name:'record_hunt_days',
+  description:'Record every waterfowl hunt day found in the kill sheet / game take report.',
+  input_schema:{type:'object',properties:{days:{type:'array',items:{type:'object',properties:{
+    area_name:{type:'string',description:'Area exactly as printed, e.g. "San Jacinto WA" or "Wister unit - Imperial WA"'},
+    date:{type:'string',description:'Hunt date YYYY-MM-DD'},
+    hunters:{type:'integer',description:'Total waterfowl hunters that day (SJWA: "Distinct Hunter"; composition report: "TOTAL WF/MIXED HUNTERS"). Exclude non-hunters and pheasant-only hunters.'},
+    junior_hunters:{type:'integer'},
+    species:{type:'array',items:{type:'object',properties:{name:{type:'string'},count:{type:'integer'}},required:['name','count']}},
+    reported_average:{type:'number',description:'The official average waterfowl per hunter printed on the report, if any'},
+    weather:{type:'string',description:'Weather code or text if printed (R,S,C,O,F)'},
+    wind:{type:'string',description:'Wind code or text if printed (N,S,E,W,C)'},
+    access_reservation:{type:'integer',description:'Reservation Draw hunters (SJWA access type), if printed'},
+    access_sweatline:{type:'integer',description:'Sweatline Draw hunters, if printed'},
+    access_walkon:{type:'integer',description:'Walk On hunters, if printed'}
+  },required:['area_name','date','hunters','species']}}},required:['days']}
+};
+var KS_PROMPT='Extract every waterfowl hunt day from this California wildlife area harvest report (kill sheet). Rules:\n'
+ +'- One entry per area per date. Reports can show several days side by side (WED/SAT/SUN columns) or one tab per week; return each day separately.\n'
+ +'- If the same table appears twice (e.g. an email that repeats the attachment), return each day only once.\n'
+ +'- Skip empty template columns or tabs (no hunters and no birds), MASTER templates, and season/year-end summary totals.\n'
+ +'- Use the year shown on the report to build full dates. For a season like 2024-25, October-December dates are in 2024 and January-February dates are in 2025.\n'
+ +'- species: only species with a count above 0, using these names: '+Object.keys(KS_SPECIES_GROUP).join(', ')+'. Map "Duck, Ruddy"→Ruddy Duck, "Coot, American"→American Coot, "Greater White Fronted"→Greater White-fronted Goose, "Ross\' Goose"→Ross\'s Goose, "Aleutian CAGO"→Aleutian Goose, "Other" in the duck list→Other Duck.\n'
+ +'- Do not include totals or averages as species.\n'
+ +'- Ignore pheasant, snipe and upland numbers.';
+
+function ksPickFiles(){
+  var apiKey=db.aiSettings&&db.aiSettings.apiKey;
+  if(!apiKey){alert('Kill sheet import reads your files with Claude. Add your Anthropic API key in AI Settings first.');return;}
+  document.getElementById('ks-file-input').click();
+}
+function ksLoadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Could not load '+src));};document.head.appendChild(s);});}
+function ksFileToBase64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]);};r.onerror=rej;r.readAsDataURL(file);});}
+async function ksSpreadsheetText(file){
+  if(!window.XLSX){try{await ksLoadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');}catch(e){await ksLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');}}
+  var wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  var out=[];
+  wb.SheetNames.forEach(function(n){
+    if(/master|year end|summary/i.test(n))return;
+    var csv=XLSX.utils.sheet_to_csv(wb.Sheets[n],{blankrows:false,dateNF:'yyyy-mm-dd'});
+    // keep only tabs that contain a real count (any number > 0 that isn't part of a date)
+    var hasData=csv.split(/[,\n]/).some(function(v){v=v.trim();return/^\d+(\.\d+)?$/.test(v)&&parseFloat(v)>0;});
+    if(hasData)out.push('=== Tab: '+n+' ===\n'+csv);
+  });
+  return out.join('\n\n');
+}
+async function ksExtract(file){
+  var apiKey=db.aiSettings.apiKey;
+  var name=file.name.toLowerCase(),content;
+  if(name.endsWith('.pdf')||file.type==='application/pdf'){
+    content=[{type:'document',source:{type:'base64',media_type:'application/pdf',data:await ksFileToBase64(file)}},{type:'text',text:KS_PROMPT}];
+  }else if(/\.(xlsx|xlsm|xls|csv)$/.test(name)){
+    var text=name.endsWith('.csv')?await file.text():await ksSpreadsheetText(file);
+    if(!text.trim())return[];
+    content=[{type:'text',text:'Spreadsheet "'+file.name+'" (one CSV block per tab):\n\n'+text.slice(0,180000)},{type:'text',text:KS_PROMPT}];
+  }else throw new Error('Unsupported file type (use PDF or Excel).');
+  var resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5',max_tokens:16000,tools:[KS_TOOL],tool_choice:{type:'tool',name:'record_hunt_days'},messages:[{role:'user',content:content}]})});
+  if(!resp.ok){var err={};try{err=await resp.json();}catch(e){}throw new Error((err.error&&err.error.message)||('API error '+resp.status));}
+  var data=await resp.json();
+  var tool=(data.content||[]).find(function(b){return b.type==='tool_use';});
+  return tool&&tool.input&&tool.input.days?tool.input.days:[];
+}
+function ksNormalize(d,fileName){
+  if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))return null;
+  var species={},ducks=0,geese=0,coots=0;
+  (d.species||[]).forEach(function(s){
+    var n=String(s.name||'').trim(),c=parseInt(s.count)||0;if(!n||c<=0)return;
+    species[n]=(species[n]||0)+c;
+    var g=KS_SPECIES_GROUP[n]||(/goose/i.test(n)?'goose':/coot|gallinule/i.test(n)?'coot':'duck');
+    if(g==='duck')ducks+=c;else if(g==='goose')geese+=c;else coots+=c;
+  });
+  var hunters=parseInt(d.hunters)||0;
+  if(!hunters&&!ducks&&!geese)return null;
+  var areaId=ksMatchArea(d.area_name);
+  var hasAccess=d.access_reservation!=null||d.access_sweatline!=null||d.access_walkon!=null;
+  return{
+    areaId:areaId,areaName:d.area_name||'',date:d.date,season:ksSeasonOf(d.date),dow:ksDow(d.date),
+    hunters:hunters,juniors:parseInt(d.junior_hunters)||0,species:species,ducks:ducks,geese:geese,coots:coots,birds:ducks+geese,
+    avg:Math.round(ksAvg(ducks+geese,hunters)*100)/100,reportedAvg:d.reported_average!=null?Number(d.reported_average):null,
+    weather:d.weather||'',wind:d.wind||'',
+    access:hasAccess?{reservation:parseInt(d.access_reservation)||0,sweatline:parseInt(d.access_sweatline)||0,walkOn:parseInt(d.access_walkon)||0}:null,
+    sourceFile:fileName,include:!!areaId
+  };
+}
+async function ksHandleFiles(input){
+  var files=[].slice.call(input.files||[]);input.value='';
+  if(!files.length||ksImporting)return;
+  ksImporting=true;ksPending=[];
+  openSheet('sheet-ks-import');
+  var prog=document.getElementById('ks-import-progress');
+  prog.innerHTML=files.map(function(f,i){return'<div class="ks-file" id="ks-file-'+i+'"><i class="ti ti-loader-2 ks-spin"></i> '+ksEsc(f.name)+'</div>';}).join('');
+  document.getElementById('ks-preview').innerHTML='';document.getElementById('ks-save-row').style.display='none';
+  var next=0;
+  async function worker(){
+    while(next<files.length){
+      var i=next++,f=files[i],row=document.getElementById('ks-file-'+i);
+      try{
+        var days=await ksExtract(f);
+        var n=0;days.forEach(function(d){var r=ksNormalize(d,f.name);if(r){ksPending.push(r);n++;}});
+        row.innerHTML='<i class="ti ti-circle-check" style="color:var(--accent)"></i> '+ksEsc(f.name)+' <span style="color:var(--text3)">· '+n+' day'+(n===1?'':'s')+'</span>';
+      }catch(e){
+        row.innerHTML='<i class="ti ti-alert-triangle" style="color:var(--danger)"></i> '+ksEsc(f.name)+'<div style="font-size:12px;color:var(--danger);margin:2px 0 0 22px">'+ksEsc(e.message||e)+'</div>';
+      }
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  // de-duplicate: same area + date keeps the last one read
+  var seen={};ksPending=ksPending.slice().reverse().filter(function(r){var k=(r.areaId||r.areaName)+'_'+r.date;if(seen[k])return false;seen[k]=1;return true;}).reverse();
+  ksPending.sort(function(a,b){return a.date<b.date?-1:1;});
+  ksImporting=false;
+  ksRenderPreview();
+}
+function ksRenderPreview(){
+  var el=document.getElementById('ks-preview');
+  if(!ksPending.length){el.innerHTML='<div style="text-align:center;color:var(--text3);padding:20px 0;font-size:13px">No hunt days found in these files.</div>';document.getElementById('ks-save-row').style.display='none';return;}
+  var areas=ksAreas();
+  var existing={};db.killSheets.forEach(function(k){existing[k.areaId+'_'+k.date]=1;});
+  el.innerHTML='<div style="font-size:12px;color:var(--text3);margin:4px 0 10px">Check the numbers against the sheets, then save. Days at areas you don\'t track are unchecked.</div>'
+  +ksPending.map(function(r,i){
+    var top=Object.entries(r.species).sort(function(a,b){return b[1]-a[1];})[0];
+    var opts='<option value="">Skip ('+ksEsc(r.areaName||'unknown area')+')</option>'+areas.map(function(a){return'<option value="'+a.id+'"'+(a.id===r.areaId?' selected':'')+'>'+ksEsc(a.id)+'</option>';}).join('');
+    var upd=r.areaId&&existing[r.areaId+'_'+r.date]?'<span class="ks-tag">update</span>':'';
+    var warn=!r.hunters?'<div style="color:var(--danger);font-size:11px">No hunter count found</div>':'';
+    return'<div class="ks-prev-row"><input type="checkbox" '+(r.include?'checked':'')+' onchange="ksPending['+i+'].include=this.checked"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><div style="font-size:14px">'+r.dow+' '+ksShortDate(r.date)+' '+upd+'</div><select class="ks-area-sel" onchange="ksPending['+i+'].areaId=this.value||null;ksPending['+i+'].include=!!this.value;ksRenderPreview()">'+opts+'</select></div>'
+      +'<div style="font-size:12px;color:var(--text2);margin-top:2px">'+r.hunters+' hunters · '+r.ducks+' ducks'+(r.geese?' · '+r.geese+' geese':'')+(r.coots?' · '+r.coots+' coots':'')+' · <b style="color:var(--accent)">'+ksFmt(r.avg)+'</b>/hunter'+(top?' · #1 '+ksEsc(top[0]):'')+'</div>'+warn+'</div></div>';
+  }).join('');
+  document.getElementById('ks-save-row').style.display='flex';
+}
+async function ksSavePending(){
+  var rows=ksPending.filter(function(r){return r.include&&r.areaId;});
+  if(!rows.length){alert('Nothing selected to save.');return;}
+  var btn=document.getElementById('ks-save-btn');btn.disabled=true;btn.textContent='Saving…';
+  try{
+    var col=userDocPath().collection('killSheets');
+    for(var i=0;i<rows.length;i+=400){
+      var batch=fdb.batch();
+      rows.slice(i,i+400).forEach(function(r){
+        var rec=Object.assign({},r);delete rec.include;rec.id=r.areaId+'_'+r.date;rec.importedAt=new Date().toISOString();
+        Object.keys(rec).forEach(function(k){if(rec[k]===undefined)rec[k]=null;});
+        batch.set(col.doc(rec.id),rec);
+      });
+      await batch.commit();
+    }
+    await loadKillSheets();
+    ksPending=[];closeSheet();
+    if(!ksArea||!rows.some(function(r){return r.areaId===ksArea;}))ksArea=rows[rows.length-1].areaId;
+    renderAreaReports();
+    alert('Saved '+rows.length+' hunt day'+(rows.length===1?'':'s')+'.');
+  }catch(e){
+    alert('Could not save kill sheets:\n\n'+(e&&e.message?e.message:e)+(String(e&&e.code||'').indexOf('permission')>=0?'\n\nYour Firestore rules may not allow the new killSheets collection.':''));
+  }finally{btn.disabled=false;btn.textContent='Save to Area Reports';}
+}
+
+// ── Area Reports (Stats → Areas) ─────────────────────────────────
+function ksAgg(rows){var b=0,h=0;rows.forEach(function(r){b+=r.birds;h+=r.hunters;});return{birds:b,hunters:h,days:rows.length,avg:ksAvg(b,h)};}
+function renderAreaReports(){
+  var c=document.getElementById('stats-content');c.dataset.tab='areas';
+  var areas=ksAreas();if(!ksArea||!ksAreaById(ksArea))ksArea=areas[0]&&areas[0].id;
+  var chips='<div class="ks-chips">'+areas.map(function(a){return'<button class="ks-chip'+(a.id===ksArea?' active':'')+'" onclick="ksArea=\''+a.id+'\';renderAreaReports()">'+ksEsc(a.id)+'</button>';}).join('')
+    +'<button class="ks-chip" onclick="openKsAreas()" title="Manage areas"><i class="ti ti-settings"></i></button></div>';
+  var importBtn='<button class="btn btn-outline" style="margin-bottom:16px" onclick="ksPickFiles()"><i class="ti ti-file-import"></i> Import Kill Sheets</button>';
+  var rows=db.killSheets.filter(function(r){return r.areaId===ksArea;});
+  var area=ksAreaById(ksArea);
+  var head='<div style="text-align:center;font-size:13px;color:var(--text3);margin-bottom:12px">'+ksEsc(area?area.name:'')+'</div>';
+  if(!rows.length){
+    c.innerHTML=chips+head+importBtn+'<div style="text-align:center;padding:24px 8px;color:var(--text3);font-size:13px;line-height:1.5">No kill sheets for '+ksEsc(ksArea)+' yet.<br>Import the PDF or Excel reports from your email — you can pick a whole season at once.</div>';
+    return;
+  }
+  var seasons=[...new Set(rows.map(function(r){return r.season;}))].sort();
+  var cur=seasons[seasons.length-1];
+  var curRows=rows.filter(function(r){return r.season===cur;});
+  var cs=ksAgg(curRows),last=rows[0];
+  var lastSeason=seasons.length>1?ksAgg(rows.filter(function(r){return r.season===seasons[seasons.length-2];})):null;
+  var cards='<div class="stat-row three"><div class="stat"><div class="stat-val">'+ksFmt(cs.avg)+'</div><div class="stat-lbl">Avg / hunter</div></div><div class="stat"><div class="stat-val">'+cs.days+'</div><div class="stat-lbl">Hunt days</div></div><div class="stat"><div class="stat-val">'+cs.birds.toLocaleString()+'</div><div class="stat-lbl">Birds</div></div></div>'
+    +'<div style="font-size:12px;color:var(--text3);text-align:center;margin:-4px 0 14px">'+cur+' season · ducks &amp; geese per hunter'+(lastSeason?' · last season '+ksFmt(lastSeason.avg):'')+'</div>';
+  var lastCard='<div class="ks-card" onclick="openKsDay(\''+last.id+'\')"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Latest hunt day</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><div style="font-size:15px">'+last.dow+' '+ksShortDate(last.date)+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;color:var(--accent)">'+ksFmt(last.avg)+'</div></div><div style="font-size:12px;color:var(--text2)">'+last.hunters+' hunters · '+last.birds+' ducks &amp; geese'+(last.coots?' · '+last.coots+' coots':'')+'</div></div>';
+
+  // This week in past seasons (uses the next planned hunt's week if there is one)
+  var nextHunt=(db.upcoming||[]).filter(function(u){return!u.logged&&u.date>=new Date().toISOString().slice(0,10);}).sort(function(a,b){return a.date<b.date?-1:1;})[0];
+  var refDate=nextHunt?nextHunt.date:new Date().toISOString().slice(0,10);
+  var wk=ksWeek(refDate);
+  var weekRows=seasons.map(function(s){return{s:s,a:ksAgg(rows.filter(function(r){return r.season===s&&ksWeek(r.date)===wk;}))};}).filter(function(x){return x.a.days>0;});
+  var weekHTML='<div class="ks-section"><div class="ks-h">Week of '+ksWeekLabel(ksSeasonOf(refDate),wk)+' in past seasons</div>'+(weekRows.length?weekRows.map(function(x){return'<div class="ks-line"><span>'+x.s+'</span><span style="color:var(--text3)">'+x.a.days+' day'+(x.a.days===1?'':'s')+' · '+x.a.hunters+' hunters</span><b>'+ksFmt(x.a.avg)+'</b></div>';}).join(''):'<div style="font-size:12px;color:var(--text3)">No kill sheets for this week yet.</div>')+'</div>';
+
+  // Day of week
+  var dows=['Wed','Sat','Sun'].concat([...new Set(rows.map(function(r){return r.dow;}))].filter(function(d){return['Wed','Sat','Sun'].indexOf(d)<0;}));
+  var dowHTML='<div class="ks-section"><div class="ks-h">By day of week</div><div class="ks-line" style="color:var(--text3);font-size:11px"><span></span><span>'+cur+'</span><b style="color:var(--text3);font-weight:400">All seasons</b></div>'+dows.map(function(d){var a=ksAgg(curRows.filter(function(r){return r.dow===d;})),b=ksAgg(rows.filter(function(r){return r.dow===d;}));if(!b.days)return'';return'<div class="ks-line"><span>'+d+'</span><span>'+(a.days?ksFmt(a.avg):'—')+'</span><b>'+ksFmt(b.avg)+'</b></div>';}).join('')+'</div>';
+
+  // Top species this season
+  var sp={};curRows.forEach(function(r){Object.keys(r.species||{}).forEach(function(n){if(KS_SPECIES_GROUP[n]==='coot')return;sp[n]=(sp[n]||0)+r.species[n];});});
+  var spTot=Object.values(sp).reduce(function(a,b){return a+b;},0);
+  var spHTML='<div class="ks-section"><div class="ks-h">Top species · '+cur+'</div>'+Object.entries(sp).sort(function(a,b){return b[1]-a[1];}).slice(0,6).map(function(kv){var pct=spTot?Math.round(kv[1]/spTot*100):0;return'<div style="margin:6px 0"><div class="ks-line" style="margin:0"><span>'+ksEsc(kv[0])+'</span><span></span><b>'+kv[1]+' <span style="color:var(--text3);font-weight:400">'+pct+'%</span></b></div><div class="ks-bar"><div style="width:'+pct+'%"></div></div></div>';}).join('')+'</div>';
+
+  // Access (SJWA reservation / sweatline / walk-on)
+  var acc=curRows.filter(function(r){return r.access;});
+  var accHTML='';
+  if(acc.length){
+    var byD={};acc.forEach(function(r){(byD[r.dow]=byD[r.dow]||[]).push(r);});
+    accHTML='<div class="ks-section"><div class="ks-h">Who got in · avg per day · '+cur+'</div><div class="ks-line" style="color:var(--text3);font-size:11px"><span></span><span>Reservation · Sweatline · Walk-on</span><b></b></div>'
+      +Object.keys(byD).sort(function(a,b){return KS_DOW.indexOf(a)-KS_DOW.indexOf(b);}).map(function(d){var L=byD[d];function m(k){return Math.round(L.reduce(function(s,r){return s+(r.access[k]||0);},0)/L.length);}return'<div class="ks-line"><span>'+d+'</span><span>'+m('reservation')+' · <b style="color:var(--accent)">'+m('sweatline')+'</b> · '+m('walkOn')+'</span><b style="color:var(--text3);font-weight:400">'+L.length+' days</b></div>';}).join('')+'</div>';
+  }
+
+  // Recent days
+  var listHTML='<div class="ks-section"><div class="ks-h">Hunt days</div>'+rows.slice(0,25).map(function(r){var top=Object.entries(r.species||{}).filter(function(kv){return KS_SPECIES_GROUP[kv[0]]!=='coot';}).sort(function(a,b){return b[1]-a[1];})[0];return'<div class="ks-day" onclick="openKsDay(\''+r.id+'\')"><div><div style="font-size:14px">'+r.dow+' '+ksShortDate(r.date)+'</div><div style="font-size:12px;color:var(--text3)">'+r.hunters+' hunters · '+r.birds+' birds'+(top?' · '+ksEsc(top[0]):'')+'</div></div><div style="font-family:\'Playfair Display\',serif;font-size:20px;color:var(--accent)">'+ksFmt(r.avg)+'</div></div>';}).join('')+(rows.length>25?'<div style="font-size:12px;color:var(--text3);text-align:center;padding:8px">+ '+(rows.length-25)+' older days</div>':'')+'</div>';
+
+  c.innerHTML=chips+head+importBtn+cards+lastCard
+    +'<div class="ks-section"><div class="ks-h">Ducks &amp; geese per hunter, by week</div><div style="height:220px"><canvas id="ks-chart"></canvas></div></div>'
+    +weekHTML+dowHTML+spHTML+accHTML+listHTML;
+  ksDrawChart(rows,seasons,cur);
+}
+function ksDrawChart(rows,seasons,cur){
+  if(ksChart){ksChart.destroy();ksChart=null;}
+  var cv=document.getElementById('ks-chart');if(!cv||!window.Chart)return;
+  var maxW=0,minW=99;rows.forEach(function(r){var w=ksWeek(r.date);if(w>maxW)maxW=w;if(w<minW)minW=w;});
+  minW=Math.max(0,minW);var weeks=[];for(var w=minW;w<=maxW;w++)weeks.push(w);
+  var palette=['#A6B577','#B5914C','#7D9153','#5a8c6e','#8a7a5a','#6b8c62'];
+  var shown=seasons.slice(-4);
+  var ds=shown.map(function(s,i){
+    var isCur=s===cur;
+    return{label:s,data:weeks.map(function(w){var a=ksAgg(rows.filter(function(r){return r.season===s&&ksWeek(r.date)===w;}));return a.days?Math.round(a.avg*100)/100:null;}),
+      borderColor:isCur?'#C9D79A':palette[(shown.length-1-i)%palette.length],backgroundColor:'transparent',borderWidth:isCur?3:1.5,pointRadius:isCur?3:0,tension:0.3,spanGaps:true,borderDash:isCur?[]:[4,3]};
+  });
+  ksChart=new Chart(cv.getContext('2d'),{type:'line',data:{labels:weeks.map(function(w){return ksWeekLabel(cur,w);}),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'#a8bfa0',boxWidth:14,font:{size:11}}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+(c.parsed.y==null?'—':c.parsed.y.toFixed(2));}}}},
+      scales:{x:{ticks:{color:'#6b8c62',font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:7},grid:{color:'rgba(45,74,48,0.4)'}},y:{beginAtZero:true,ticks:{color:'#6b8c62',font:{size:10}},grid:{color:'rgba(45,74,48,0.4)'}}}}});
+}
+function openKsDay(id){
+  var r=db.killSheets.find(function(k){return k.id===id;});if(!r)return;
+  var sp=Object.entries(r.species||{}).sort(function(a,b){return b[1]-a[1];});
+  var acc=r.access?'<div class="ks-line"><span>Reservation / Sweatline / Walk-on</span><span></span><b>'+r.access.reservation+' / '+r.access.sweatline+' / '+r.access.walkOn+'</b></div>':'';
+  document.getElementById('detail-content').innerHTML='<div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px"><div style="font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px">'+r.dow+' '+ksShortDate(r.date)+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+ksEsc((ksAreaById(r.areaId)||{}).name||r.areaName)+'</div></div>'
+    +'<div class="stat-row three"><div class="stat"><div class="stat-val">'+r.hunters+'</div><div class="stat-lbl">Hunters</div></div><div class="stat"><div class="stat-val">'+r.birds+'</div><div class="stat-lbl">Ducks &amp; geese</div></div><div class="stat"><div class="stat-val">'+ksFmt(r.avg)+'</div><div class="stat-lbl">Per hunter</div></div></div>'
+    +'<div class="ks-section">'+(r.coots?'<div class="ks-line"><span>Coots</span><span></span><b>'+r.coots+'</b></div>':'')+(r.reportedAvg!=null?'<div class="ks-line"><span>Official average (as reported)</span><span></span><b>'+r.reportedAvg+'</b></div>':'')+(r.juniors?'<div class="ks-line"><span>Junior hunters</span><span></span><b>'+r.juniors+'</b></div>':'')+acc+((r.weather||r.wind)?'<div class="ks-line"><span>Weather / wind</span><span></span><b>'+ksEsc(r.weather||'—')+' / '+ksEsc(r.wind||'—')+'</b></div>':'')+'</div>'
+    +'<div class="ks-section"><div class="ks-h">Species</div>'+sp.map(function(kv){return'<div class="ks-line"><span>'+ksEsc(kv[0])+'</span><span></span><b>'+kv[1]+'</b></div>';}).join('')+'</div>'
+    +'<div style="font-size:11px;color:var(--text3);margin:8px 0 16px">From '+ksEsc(r.sourceFile||'import')+'</div>'
+    +'<button class="btn btn-outline" style="color:var(--danger);border-color:var(--danger)" onclick="deleteKsDay(\''+r.id+'\')"><i class="ti ti-trash"></i> Delete this day</button>';
+  openSheet('sheet-detail');
+}
+async function deleteKsDay(id){
+  if(!confirm('Delete this kill sheet day?'))return;
+  try{await userDocPath().collection('killSheets').doc(id).delete();db.killSheets=db.killSheets.filter(function(k){return k.id!==id;});closeSheet();renderAreaReports();}
+  catch(e){alert('Could not delete: '+(e&&e.message?e.message:e));}
+}
+
+// ── Manage areas ─────────────────────────────────────────────────
+function openKsAreas(){renderKsAreas();openSheet('sheet-ks-areas');}
+function renderKsAreas(){
+  var counts={};db.killSheets.forEach(function(k){counts[k.areaId]=(counts[k.areaId]||0)+1;});
+  document.getElementById('ks-areas-list').innerHTML=ksAreas().map(function(a){return'<div class="ks-line" style="padding:10px 0;border-bottom:1px solid var(--border)"><span><b>'+ksEsc(a.id)+'</b> · '+ksEsc(a.name)+'<div style="font-size:11px;color:var(--text3)">Matches: '+ksEsc((a.aliases||[]).join(', '))+' · '+(counts[a.id]||0)+' days saved</div></span><span></span><button class="btn btn-outline btn-sm" onclick="removeKsArea(\''+a.id+'\')"><i class="ti ti-x"></i></button></div>';}).join('');
+}
+function addKsArea(){
+  var id=document.getElementById('ks-new-id').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  var name=document.getElementById('ks-new-name').value.trim();
+  var aliases=document.getElementById('ks-new-aliases').value.split(',').map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
+  if(!id||!name){alert('Enter a short code (like KERN) and the area name.');return;}
+  var list=ksAreas().slice();if(list.some(function(a){return a.id===id;})){alert(id+' already exists.');return;}
+  if(!aliases.length)aliases=[name.toLowerCase()];
+  list.push({id:id,name:name,aliases:aliases});db.settings.ksAreas=list;saveDB();
+  ['ks-new-id','ks-new-name','ks-new-aliases'].forEach(function(i){document.getElementById(i).value='';});
+  renderKsAreas();renderAreaReports();
+}
+function removeKsArea(id){
+  var list=ksAreas();if(list.length<=1){alert('Keep at least one area.');return;}
+  if(!confirm('Stop tracking '+id+'? Saved days stay in your account and come back if you add '+id+' again.'))return;
+  db.settings.ksAreas=list.filter(function(a){return a.id!==id;});saveDB();
+  if(ksArea===id)ksArea=null;renderKsAreas();renderAreaReports();
+}
+
+// ── Links into the rest of the app ──────────────────────────────
+// The area's kill sheet for a logged hunt (matched by date + area/location text)
+function ksForHunt(h){
+  if(!h||!h.date||!db.killSheets.length)return null;
+  var id=ksMatchArea((h.area||'')+' '+(h.location||''));if(!id)return null;
+  return db.killSheets.find(function(k){return k.areaId===id&&k.date===h.date;})||null;
+}
+function ksHuntCompareHTML(h){
+  var k=ksForHunt(h);if(!k)return'';
+  var mine=(h.species||[]).reduce(function(a,s){return a+(s.count||0);},0)||h.harvested||0;
+  return'<div class="ks-card" style="margin-bottom:16px" onclick="openKsDay(\''+k.id+'\')"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">'+ksEsc(k.areaId)+' that day</div><div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px"><div><div style="font-family:\'Playfair Display\',serif;font-size:24px;color:var(--accent)">'+mine+'</div><div style="font-size:11px;color:var(--text3)">You</div></div><div><div style="font-family:\'Playfair Display\',serif;font-size:24px">'+ksFmt(k.avg)+'</div><div style="font-size:11px;color:var(--text3)">Area avg / hunter</div></div><div><div style="font-family:\'Playfair Display\',serif;font-size:24px">'+k.hunters+'</div><div style="font-size:11px;color:var(--text3)">Hunters</div></div></div></div>';
+}
+// Compact summary for Ask AI
+function ksAICtx(){
+  if(!db.killSheets.length)return'';
+  var out='\n=== AREA KILL SHEETS (official harvest; avg = ducks+geese per hunter) ===\n';
+  ksAreas().forEach(function(a){
+    var rows=db.killSheets.filter(function(r){return r.areaId===a.id;});if(!rows.length)return;
+    var seasons=[...new Set(rows.map(function(r){return r.season;}))].sort();
+    out+=a.id+' ('+a.name+') season averages: '+seasons.map(function(s){var g=ksAgg(rows.filter(function(r){return r.season===s;}));return s+' '+ksFmt(g.avg)+' over '+g.days+' days';}).join('; ')+'\n';
+    out+=a.id+' recent days: '+JSON.stringify(rows.slice(0,15).map(function(r){var top=Object.entries(r.species||{}).sort(function(x,y){return y[1]-x[1];}).slice(0,3).map(function(kv){return kv[0]+' '+kv[1];});return{d:r.date,dow:r.dow,h:r.hunters,birds:r.birds,coots:r.coots,avg:r.avg,wx:r.weather||undefined,wind:r.wind||undefined,top:top};}))+'\n';
+  });
+  return out+'=== END ===';
+}
+
 function switchStatTab(tab,btn){document.querySelectorAll('#screen-stats .tab').forEach(function(t){t.classList.remove('active');});btn.classList.add('active');renderStats(tab);}
 
 // ═══════════════════════════════════════════════
@@ -2579,6 +2984,7 @@ function buildCtx(){
     ctx+='\n=== JOURNAL ===\ntotalHunts:'+db.hunts.length+',season:'+db.settings.season+',flyway:'+(db.aiSettings&&db.aiSettings.flyway||'unknown')+'\nLocations:'+JSON.stringify(lm)+'\nRecent:'+JSON.stringify(db.hunts.slice(0,8).map(function(h){return{date:h.date,loc:h.location,birds:h.species.reduce(function(b,s){return b+s.count;},0)||h.harvested,shots:h.shots,hits:h.hits,harvested:h.harvested,lost:h.lost,sky:h.sky};}))+'=== END ===';
   }
   if(aiTools.planned&&db.upcoming.length){ctx+='\n=== PLANNED ===\n'+JSON.stringify(db.upcoming.filter(function(u){return!u.logged;}).map(function(u){return{date:u.date,loc:u.location,type:u.type,forecast:{temp:u.forecastTemp,wind:u.forecastWind,sky:u.forecastSky},suit:u.suitability};}))+'=== END ===';}
+  if(aiTools.journal)ctx+=ksAICtx();
   if(aiTools.docs&&db.aiSettings&&db.aiSettings.docs&&db.aiSettings.docs.length)ctx+='\n=== DOCS ===\n'+db.aiSettings.docs.slice(0,3).map(function(d){return'['+d.name+']:\n'+d.content.slice(0,1500);}).join('\n\n')+'=== END ===';
   return ctx;
 }
