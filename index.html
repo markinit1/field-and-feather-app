@@ -572,7 +572,7 @@ input[type=file]{display:none}
 </div>
 
 <!-- Kill sheet import -->
-<input type="file" id="ks-file-input" multiple accept=".pdf,.xlsx,.xls,.xlsm,.csv,application/pdf" style="display:none" onchange="ksHandleFiles(this)">
+<input type="file" id="ks-file-input" multiple accept=".pdf,.xlsx,.xls,.xlsm,.csv,.json,application/pdf,application/json" style="display:none" onchange="ksHandleFiles(this)">
 <div class="sheet" id="sheet-ks-import">
   <div class="sheet-handle"></div><div class="sheet-title">Import Kill Sheets</div>
   <div style="padding:12px 20px 40px">
@@ -2596,7 +2596,8 @@ var KS_DEFAULT_AREAS=[
 ];
 var KS_SPECIES_GROUP={
   'Mallard':'duck','Gadwall':'duck','American Wigeon':'duck','Northern Pintail':'duck','Green-winged Teal':'duck','Cinnamon Teal':'duck','Blue-winged Teal':'duck','Northern Shoveler':'duck','Redhead':'duck','Canvasback':'duck','Ring-necked Duck':'duck','Scaup':'duck','Bufflehead':'duck','Goldeneye':'duck','Ruddy Duck':'duck','Wood Duck':'duck','Whistling Duck':'duck','Other Duck':'duck',
-  'Canada Goose':'goose','Cackling Goose':'goose','Greater White-fronted Goose':'goose','Snow Goose':'goose',"Ross's Goose":'goose','Aleutian Goose':'goose','Other Goose':'goose',
+  'Common Goldeneye':'duck',"Barrow's Goldeneye":'duck','Greater Scaup':'duck','Lesser Scaup':'duck','Common Merganser':'duck','Hooded Merganser':'duck','Surf Scoter':'duck','Fulvous Whistling-Duck':'duck',
+  'Canada Goose':'goose','Cackling Goose':'goose','Aleutian Cackling Goose':'goose','Greater White-fronted Goose':'goose','Snow Goose':'goose',"Ross's Goose":'goose','Aleutian Goose':'goose','Other Goose':'goose',
   'American Coot':'coot','Common Gallinule':'coot'
 };
 var KS_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -2650,7 +2651,7 @@ var KS_TOOL={
     weather:{type:'string',description:'Weather code or text if printed (R,S,C,O,F)'},
     wind:{type:'string',description:'Wind code or text if printed (N,S,E,W,C)'},
     access_reservation:{type:'integer',description:'Reservation Draw hunters (SJWA access type), if printed'},
-    access_sweatline:{type:'integer',description:'Sweatline Draw hunters, if printed'},
+    access_sweatline:{type:'integer',description:'Sweatline Draw or Vacancy Draw hunters (same thing), if printed'},
     access_walkon:{type:'integer',description:'Walk On hunters, if printed'}
   },required:['area_name','date','hunters','species']}}},required:['days']}
 };
@@ -2664,8 +2665,6 @@ var KS_PROMPT='Extract every waterfowl hunt day from this California wildlife ar
  +'- Ignore pheasant, snipe and upland numbers.';
 
 function ksPickFiles(){
-  var apiKey=db.aiSettings&&db.aiSettings.apiKey;
-  if(!apiKey){alert('Kill sheet import reads your files with Claude. Add your Anthropic API key in AI Settings first.');return;}
   document.getElementById('ks-file-input').click();
 }
 function ksLoadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Could not load '+src));};document.head.appendChild(s);});}
@@ -2722,9 +2721,46 @@ function ksNormalize(d,fileName){
     sourceFile:fileName,include:!!areaId
   };
 }
+// Structured kill sheet data (schema field-and-feather/area-harvest-reports) — no AI needed
+var KS_CODE_MAP={'SJWA':'SJWA','IWA-WISTER':'IWA','IWA':'IWA'};
+function ksFromJsonRecord(x,fileName){
+  if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')||!x.hunters_total)return null;
+  var areaId=KS_CODE_MAP[x.area_code]||null;
+  if(areaId&&!ksAreaById(areaId))areaId=null;
+  if(!areaId)areaId=ksMatchArea(x.area_name);
+  var ducks=+x.ducks||0,geese=+x.geese||0,coots=+x.coots_other||0,hunters=+x.hunters_total||0;
+  var a=x.access||null;
+  var access=a?{reservation:+a.reservation_draw||0,sweatline:+(a.sweatline_draw!=null?a.sweatline_draw:a.vacancy_draw)||0,walkOn:+a.walk_on||0}:null;
+  return{
+    areaId:areaId,areaName:x.area_name||x.area_code||'',date:x.date,season:ksSeasonOf(x.date),dow:ksDow(x.date),
+    hunters:hunters,juniors:+((x.hunters_detail||{}).junior||(x.hunters_detail||{}).distinct_junior||(x.hunters_detail||{}).junior_wf)||0,
+    species:x.species||{},ducks:ducks,geese:geese,coots:coots,birds:ducks+geese,avg:Math.round(ksAvg(ducks+geese,hunters)*100)/100,
+    reportedAvg:x.avg_per_hunter_reported!=null?x.avg_per_hunter_reported:(x.avg_per_hunter!=null?x.avg_per_hunter:null),
+    weather:x.weather||'',wind:x.wind_detail||x.wind||'',access:access,
+    extra:{hunters_detail:x.hunters_detail||null,passes:x.passes||null,shoot_start:x.shoot_start||null,shoot_end:x.shoot_end||null,snipe:x.snipe||null,report_type:x.report_type||null,source_files:x.source_files||[]},
+    sourceFile:(x.source_files&&x.source_files[0])||fileName,include:!!areaId
+  };
+}
 async function ksHandleFiles(input){
   var files=[].slice.call(input.files||[]);input.value='';
   if(!files.length||ksImporting)return;
+  var jsonFiles=files.filter(function(f){return/\.json$/i.test(f.name)||f.type==='application/json';});
+  files=files.filter(function(f){return jsonFiles.indexOf(f)<0;});
+  var fromJson=[],jsonMsgs=[];
+  for(var j=0;j<jsonFiles.length;j++){
+    try{
+      var data=JSON.parse(await jsonFiles[j].text());var recs=Array.isArray(data)?data:(data.records||[]);var n=0;
+      recs.forEach(function(x){var r=ksFromJsonRecord(x,jsonFiles[j].name);if(r){fromJson.push(r);n++;}});
+      jsonMsgs.push('<div class="ks-file"><i class="ti ti-circle-check" style="color:var(--accent)"></i> '+ksEsc(jsonFiles[j].name)+' <span style="color:var(--text3)">· '+n+' days</span></div>');
+    }catch(e){jsonMsgs.push('<div class="ks-file"><i class="ti ti-alert-triangle" style="color:var(--danger)"></i> '+ksEsc(jsonFiles[j].name)+': not a valid kill sheet data file</div>');}
+  }
+  if(!files.length){
+    ksPending=fromJson;ksPending.sort(function(a,b){return a.date<b.date?-1:1;});
+    openSheet('sheet-ks-import');
+    document.getElementById('ks-import-progress').innerHTML=jsonMsgs.join('');
+    ksRenderPreview();return;
+  }
+  if(!(db.aiSettings&&db.aiSettings.apiKey)){alert('PDF and Excel import reads files with Claude. Add your Anthropic API key in AI Settings first.');return;}
   ksImporting=true;ksPending=[];
   openSheet('sheet-ks-import');
   var prog=document.getElementById('ks-import-progress');
@@ -2744,6 +2780,7 @@ async function ksHandleFiles(input){
     }
   }
   await Promise.all([worker(),worker(),worker()]);
+  ksPending=fromJson.concat(ksPending);if(jsonMsgs.length)prog.innerHTML=jsonMsgs.join('')+prog.innerHTML;
   // de-duplicate: same area + date keeps the last one read
   var seen={};ksPending=ksPending.slice().reverse().filter(function(r){var k=(r.areaId||r.areaName)+'_'+r.date;if(seen[k])return false;seen[k]=1;return true;}).reverse();
   ksPending.sort(function(a,b){return a.date<b.date?-1:1;});
