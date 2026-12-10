@@ -515,6 +515,7 @@ input[type=file]{display:none}
     <div class="form-group"><label class="form-label">WMA / Area</label><input type="text" class="form-input" id="sweat-area" placeholder="San Jacinto WMA" list="sweat-area-list"><datalist id="sweat-area-list"></datalist></div>
     <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="sweat-date"></div>
     <div style="display:flex;gap:10px"><div class="form-group" style="flex:1"><label class="form-label">My Ticket #</label><input type="number" class="form-input" id="sweat-ticket" placeholder="14"></div><div class="form-group" style="flex:1"><label class="form-label">Total Tickets</label><input type="number" class="form-input" id="sweat-total" placeholder="60"></div></div>
+    <div class="form-group"><label class="form-label">Hunters on My Ticket</label><select class="form-input" id="sweat-party"><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
     <div class="form-group"><label class="form-label">Shoot Order Drawn <span style="color:var(--text3);text-transform:none;letter-spacing:0">(once known)</span></label><input type="number" class="form-input" id="sweat-shoot-order" placeholder="25"></div>
     <div class="form-group"><label class="form-label">Outcome</label><select class="form-input" id="sweat-outcome"><option value="pending">Pending / Not Drawn Yet</option><option value="blind">Got a Blind</option><option value="no_blind">No Blind Available</option><option value="left_early">Left Before Draw</option></select></div>
     <div class="form-group"><label class="form-label">Photos <span style="color:var(--text3);text-transform:none;letter-spacing:0">(sign-up sheet, results list)</span></label><div class="photo-grid" id="sweat-photo-grid"><div class="photo-add" onclick="document.getElementById('sweat-photo-input').click()"><i class="ti ti-camera"></i></div></div><input type="file" id="sweat-photo-input" accept="image/*" multiple onchange="addSweatPhotos(this)"></div>
@@ -910,7 +911,7 @@ function renderDraws(){renderApplicationsList();renderSweatlineList();}
 function renderDrawsBar(){
   var bar=document.getElementById('dash-draws-bar');
   if(!bar)return;
-  var today=new Date().toISOString().split('T')[0];
+  var today=localDateStr();
 
   var drewApps=(db.applications||[]).filter(function(a){return a.status==='drew'&&a.date>=today;}).sort(function(a,b){return a.date.localeCompare(b.date);});
   if(drewApps.length){
@@ -1000,7 +1001,7 @@ function openNewApplication(){
   editingApplicationId=null;appDatesList=[];
   document.getElementById('app-sheet-title').textContent='Reservation Application';
   document.getElementById('app-area').value='';
-  document.getElementById('app-applied-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('app-applied-date').value=localDateStr();
   document.getElementById('app-type').value='duck';
   document.getElementById('app-status').value='pending';
   document.getElementById('app-notes').value='';
@@ -1092,15 +1093,60 @@ function outcomeBadge(outcome){
   if(outcome==='left_early')return'<span class="badge badge-red">Left Early</span>';
   return'<span class="badge badge-blue">Pending</span>';
 }
+// ── Sweatline history helpers ───────────────────────────────────
+// Kill sheets count sweatline HUNTERS; each ticket is 1–4 hunters, so we show the
+// factual ticket range (hunters/4 … hunters) and never guess a single number.
+function sweatKillSheet(s){
+  if(!s||!s.date||!db.killSheets||!db.killSheets.length)return null;
+  var id=ksMatchArea(s.area);if(!id)return null;
+  return db.killSheets.find(function(k){return k.areaId===id&&k.date===s.date;})||null;
+}
+function sweatCompareHTML(s,compact){
+  var k=sweatKillSheet(s);if(!k)return'';
+  var n=k.access&&k.access.sweatline;
+  var txt;
+  if(!n){txt='Sweatline count not reported that day';}
+  else{
+    var lo=Math.ceil(n/4);
+    txt='Sweatline admitted <b>'+n+'</b> hunters ('+(lo===n?n:lo+'–'+n)+' tickets)'+(s.shootOrder?' · Your draw: <b>#'+s.shootOrder+'</b>':'');
+  }
+  return compact?'<div style="font-size:11px;color:var(--accent2);margin-top:3px">'+txt+'</div>'
+    :'<div style="font-size:13px;color:var(--text2);margin-top:12px;padding:10px 12px;background:var(--bg3);border-radius:10px"><i class="ti ti-clipboard-data" style="color:var(--accent2)"></i> '+txt+'<div style="font-size:11px;color:var(--text3);margin-top:3px">'+ksEsc(k.areaId)+' kill sheet · '+k.hunters+' hunters total</div></div>';
+}
+function sweatDecided(list){return list.filter(function(x){return x.outcome==='blind'||x.outcome==='no_blind';});}
+function sweatRateTxt(list){var d=sweatDecided(list),w=d.filter(function(x){return x.outcome==='blind';}).length;return d.length?w+' of '+d.length+' ('+Math.round(w/d.length*100)+'%)':'—';}
+function sweatSeasonHeader(season){
+  var L=db.sweatline.filter(function(x){return ksSeasonOf(x.date)===season;});
+  var w=L.filter(function(x){return x.outcome==='blind';}).length;
+  return'<div style="display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)"><span style="color:var(--accent2)">'+season+' season</span><span>'+L.length+' attempt'+(L.length===1?'':'s')+' · '+w+' blind'+(w===1?'':'s')+'</span></div>';
+}
+function sweatStatsHTML(){
+  var all=db.sweatline||[];
+  if(sweatDecided(all).length<2)return'';
+  var areas={};all.forEach(function(x){var a=(ksMatchArea(x.area)||x.area||'Other');(areas[a]=areas[a]||[]).push(x);});
+  var dows={};all.forEach(function(x){var d=ksDow(x.date);(dows[d]=dows[d]||[]).push(x);});
+  var wins=all.filter(function(x){return x.outcome==='blind'&&x.shootOrder;});
+  var best=wins.length?Math.max.apply(null,wins.map(function(x){return x.shootOrder;})):null;
+  var bestEntry=best?wins.find(function(x){return x.shootOrder===best;}):null;
+  return'<div class="ks-section"><div class="ks-h">Sweatline record · all seasons</div>'
+    +'<div class="ks-line"><span>Overall</span><span></span><b>'+sweatRateTxt(all)+'</b></div>'
+    +Object.keys(areas).sort().map(function(a){return'<div class="ks-line"><span>'+ksEsc(a)+'</span><span></span><b>'+sweatRateTxt(areas[a])+'</b></div>';}).join('')
+    +Object.keys(dows).sort(function(a,b){return KS_DOW.indexOf(a)-KS_DOW.indexOf(b);}).map(function(d){return'<div class="ks-line"><span>'+d+'</span><span></span><b>'+sweatRateTxt(dows[d])+'</b></div>';}).join('')
+    +(best?'<div class="ks-line" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"><span>Highest draw that got a blind</span><span>'+ksEsc(ksMatchArea(bestEntry.area)||bestEntry.area)+' · '+new Date(bestEntry.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</span><b>#'+best+'</b></div>':'')
+    +'<div style="font-size:11px;color:var(--text3);margin-top:6px">Success rate counts attempts with a known result (got a blind / no blind).</div></div>';
+}
 function renderSweatlineList(){
   var list=document.getElementById('sweatline-list');
   if(!list)return;
   if(!db.sweatline.length){list.innerHTML='<div style="text-align:center;padding:40px 0;color:var(--text3)"><i class="ti ti-ticket" style="font-size:32px;margin-bottom:8px;display:block"></i>No sweatline attempts logged yet</div>';return;}
-  list.innerHTML=db.sweatline.map(function(s){
+  var lastSeason=null;
+  list.innerHTML=sweatStatsHTML()+db.sweatline.map(function(s){
+    var season=ksSeasonOf(s.date),head='';
+    if(season!==lastSeason){lastSeason=season;head=sweatSeasonHeader(season);}
     var ds=new Date(s.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
     var thumbId='sweat-thumb-'+s.id;
     var orderLine=s.shootOrder?('Shoot order '+s.shootOrder+(s.totalTickets?' of '+s.totalTickets:'')):(s.totalTickets?s.totalTickets+' tickets in pool':'');
-    return'<div class="hunt-item" onclick="openSweatlineDetail(\''+s.id+'\')" style="display:flex;gap:12px;align-items:center;cursor:pointer"><div id="'+thumbId+'" style="width:52px;height:52px;border-radius:8px;background:var(--bg3);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><i class="ti ti-ticket" style="color:var(--text3)"></i></div><div style="flex:1;min-width:0"><div class="hunt-date-lbl">'+ds+'</div><div class="hunt-location">'+s.area+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Ticket #'+s.ticket+(orderLine?' &middot; '+orderLine:'')+'</div></div>'+outcomeBadge(s.outcome)+'</div>';
+    return head+'<div class="hunt-item" onclick="openSweatlineDetail(\''+s.id+'\')" style="display:flex;gap:12px;align-items:center;cursor:pointer"><div id="'+thumbId+'" style="width:52px;height:52px;border-radius:8px;background:var(--bg3);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><i class="ti ti-ticket" style="color:var(--text3)"></i></div><div style="flex:1;min-width:0"><div class="hunt-date-lbl">'+ds+'</div><div class="hunt-location">'+s.area+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Ticket #'+s.ticket+(orderLine?' &middot; '+orderLine:'')+(s.partySize?' &middot; '+s.partySize+' hunter'+(s.partySize>1?'s':''):'')+'</div>'+sweatCompareHTML(s,true)+'</div>'+outcomeBadge(s.outcome)+'</div>';
   }).join('');
   db.sweatline.forEach(function(s){
     if(!s.photoCount)return;
@@ -1141,10 +1187,11 @@ function openNewSweatline(){
   editingSweatlineId=null;sweatPhotos=[];
   document.getElementById('sweat-sheet-title').textContent='Sweatline Attempt';
   document.getElementById('sweat-area').value='';
-  document.getElementById('sweat-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('sweat-date').value=localDateStr();
   document.getElementById('sweat-ticket').value='';
   document.getElementById('sweat-total').value='';
   document.getElementById('sweat-shoot-order').value='';
+  document.getElementById('sweat-party').value='';
   document.getElementById('sweat-outcome').value='pending';
   document.getElementById('sweat-notes').value='';
   renderSweatPhotoGrid();
@@ -1162,6 +1209,7 @@ function editSweatline(id){
     document.getElementById('sweat-ticket').value=s.ticket||'';
     document.getElementById('sweat-total').value=s.totalTickets||'';
     document.getElementById('sweat-shoot-order').value=s.shootOrder||'';
+    document.getElementById('sweat-party').value=s.partySize||'';
     document.getElementById('sweat-outcome').value=s.outcome||'pending';
     document.getElementById('sweat-notes').value=s.notes||'';
     renderSweatPhotoGrid();
@@ -1174,7 +1222,7 @@ function editSweatline(id){
 }
 async function saveSweatline(){
   if(_savingSweat)return;_savingSweat=true;
-  var entry={id:editingSweatlineId||Date.now().toString(),area:document.getElementById('sweat-area').value||'Unknown',date:document.getElementById('sweat-date').value,ticket:parseInt(document.getElementById('sweat-ticket').value)||null,totalTickets:parseInt(document.getElementById('sweat-total').value)||null,shootOrder:document.getElementById('sweat-shoot-order').value?parseInt(document.getElementById('sweat-shoot-order').value):null,outcome:document.getElementById('sweat-outcome').value,photoCount:sweatPhotos.length,notes:document.getElementById('sweat-notes').value};
+  var entry={id:editingSweatlineId||Date.now().toString(),area:document.getElementById('sweat-area').value||'Unknown',date:document.getElementById('sweat-date').value,ticket:parseInt(document.getElementById('sweat-ticket').value)||null,totalTickets:parseInt(document.getElementById('sweat-total').value)||null,shootOrder:document.getElementById('sweat-shoot-order').value?parseInt(document.getElementById('sweat-shoot-order').value):null,partySize:parseInt(document.getElementById('sweat-party').value)||null,outcome:document.getElementById('sweat-outcome').value,photoCount:sweatPhotos.length,notes:document.getElementById('sweat-notes').value};
   Object.keys(entry).forEach(function(k){if(entry[k]===undefined)entry[k]=null;});
   var btn=document.getElementById('save-sweat-btn');
   if(btn){btn.disabled=true;btn.innerHTML='Saving...';}
@@ -1216,6 +1264,8 @@ function openSweatlineDetail(id){
     +outcomeBadge(s.outcome)
     +'<div style="font-size:14px;color:var(--text2);margin-top:12px">Ticket #'+s.ticket+'</div>'
     +(orderLine?'<div style="font-size:14px;color:var(--text2);margin-top:4px">'+orderLine+'</div>':'')
+    +(s.partySize?'<div style="font-size:14px;color:var(--text2);margin-top:4px">'+s.partySize+' hunter'+(s.partySize>1?'s':'')+' on my ticket</div>':'')
+    +sweatCompareHTML(s,false)
     +(s.notes?'<div style="font-size:14px;color:var(--text2);white-space:pre-wrap;margin-top:12px">'+s.notes+'</div>':'')
     +'<div style="display:flex;gap:10px;margin-top:20px">'+(s.outcome==='blind'?'<button class="btn btn-primary" style="flex:1" onclick="openPlannedHuntFrom(\''+s.date+'\',\''+s.area.replace(/'/g,"\\'")+'\')"><i class="ti ti-calendar-plus"></i> Create Planned Hunt</button>':'')+'<button class="btn btn-outline" onclick="editSweatline(\''+s.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline" style="color:var(--danger);border-color:var(--danger)" onclick="deleteSweatline(\''+s.id+'\')"><i class="ti ti-trash"></i></button></div>';
   openSheet('sheet-sweatline-detail');
@@ -1303,7 +1353,7 @@ function openNewTrailcamAtLocation(location,area){
   setTimeout(function(){
     editingTrailcamId=null;tcPhotos=[];
     document.getElementById('trailcam-sheet-title').textContent='Trail Cam Photo';
-    document.getElementById('tc-date').value=new Date().toISOString().split('T')[0];
+    document.getElementById('tc-date').value=localDateStr();
     document.getElementById('tc-area').value=area||'';
     document.getElementById('tc-location').value=location||'';
     document.getElementById('tc-notes').value='';
@@ -1342,7 +1392,7 @@ function addTcPhotos(input){
 function openNewTrailcam(){
   editingTrailcamId=null;tcPhotos=[];_tcReturnToLocationKey=null;
   document.getElementById('trailcam-sheet-title').textContent='Trail Cam Photo';
-  document.getElementById('tc-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('tc-date').value=localDateStr();
   document.getElementById('tc-area').value='';
   document.getElementById('tc-location').value='';
   document.getElementById('tc-notes').value='';
@@ -2034,7 +2084,7 @@ function editUpcoming(id){
 // weeks/months after the fact need the historical Archive API instead, or this
 // silently returns nothing for older dates.
 async function fetchDailyWeather(lat,lon,dateStr){
-  var today=new Date().toISOString().slice(0,10);
+  var today=localDateStr();
   var base=dateStr<today?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
   var url=base+'?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,winddirection_10m_dominant,cloudcover_mean&temperature_unit=fahrenheit&windspeed_unit=mph&precipitation_unit=inch&start_date='+dateStr+'&end_date='+dateStr+'&timezone=auto';
   var r=await fetch(url);
@@ -2083,6 +2133,9 @@ function trendHTML(u){
   if(tempDelta!==0)parts.push('Temp '+(tempDelta>0?'up ':'down ')+Math.abs(tempDelta)+'&deg;');
   return'<div style="font-size:11px;color:var(--text3);margin-top:6px"><i class="ti ti-trending-up" style="font-size:12px"></i> '+parts.join(' &middot; ')+' since planned</div>';
 }
+// Today's date in the phone's own time zone (YYYY-MM-DD). toISOString() is UTC, which
+// rolls over to tomorrow at 4 PM Pacific — never use it for "today".
+function localDateStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const FCM_VAPID_KEY='BPA59C-taD0J3YVK2H0tm0UKIgm7fgtV2Qut_pxclWTGJWvLC9sAyiLS7RMdCGpsnPsdn7fAjwkoAkGdtLxbTv4';
 let messaging=null;
 try{messaging=firebase.messaging();}catch(e){}
@@ -2229,7 +2282,7 @@ function openNewHunt(){
   editingHuntId=null;currentSpecies=[];huntPhotos=[];currentLat=null;currentLon=null;convertingUpcomingId=null;
   teardownMap('hunt-map');huntMap=null;huntMarker=null;
   document.getElementById('hunt-sheet-title').textContent='Log New Hunt';
-  document.getElementById('hunt-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('hunt-date').value=localDateStr();
   populateHuntSeasonSelect(calcSeasonForDate(document.getElementById('hunt-date').value));
   ['hunt-area','hunt-location','hunt-temp','hunt-temp-low','hunt-wind','hunt-wind-dir','hunt-notes','hunt-dog-notes'].forEach(function(id){document.getElementById(id).value='';});
   ['hunt-shots','hunt-hits','hunt-misses','hunt-harvested','hunt-lost','hunt-dog-made','hunt-dog-att','hunt-dog-marks','hunt-dog-blinds'].forEach(function(id){document.getElementById(id).value='';});
@@ -2634,6 +2687,7 @@ async function loadKillSheets(){
     db.killSheets=arr;
     var c=document.getElementById('stats-content');
     if(c&&c.dataset.tab==='areas')renderAreaReports();
+    if(typeof renderSweatlineList==='function')renderSweatlineList();
   }catch(e){console.warn('Kill sheet load failed:',e);}
 }
 
@@ -2730,7 +2784,7 @@ function ksFromJsonRecord(x,fileName){
   if(!areaId)areaId=ksMatchArea(x.area_name);
   var ducks=+x.ducks||0,geese=+x.geese||0,coots=+x.coots_other||0,hunters=+x.hunters_total||0;
   var a=x.access||null;
-  var access=a?{reservation:+a.reservation_draw||0,sweatline:+(a.sweatline_draw!=null?a.sweatline_draw:a.vacancy_draw)||0,walkOn:+a.walk_on||0}:null;
+  var access=a?{reservation:+a.reservation_draw||0,sweatline:(a.sweatline_draw!=null?+a.sweatline_draw:(a.vacancy_draw!=null?+a.vacancy_draw:null)),walkOn:+a.walk_on||0}:null;
   return{
     areaId:areaId,areaName:x.area_name||x.area_code||'',date:x.date,season:ksSeasonOf(x.date),dow:ksDow(x.date),
     hunters:hunters,juniors:+((x.hunters_detail||{}).junior||(x.hunters_detail||{}).distinct_junior||(x.hunters_detail||{}).junior_wf)||0,
@@ -2853,8 +2907,8 @@ function renderAreaReports(){
   var lastCard='<div class="ks-card" onclick="openKsDay(\''+last.id+'\')"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Latest hunt day</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><div style="font-size:15px">'+last.dow+' '+ksShortDate(last.date)+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;color:var(--accent)">'+ksFmt(last.avg)+'</div></div><div style="font-size:12px;color:var(--text2)">'+last.hunters+' hunters · '+last.birds+' ducks &amp; geese'+(last.coots?' · '+last.coots+' coots':'')+'</div></div>';
 
   // This week in past seasons (uses the next planned hunt's week if there is one)
-  var nextHunt=(db.upcoming||[]).filter(function(u){return!u.logged&&u.date>=new Date().toISOString().slice(0,10);}).sort(function(a,b){return a.date<b.date?-1:1;})[0];
-  var refDate=nextHunt?nextHunt.date:new Date().toISOString().slice(0,10);
+  var nextHunt=(db.upcoming||[]).filter(function(u){return!u.logged&&u.date>=localDateStr();}).sort(function(a,b){return a.date<b.date?-1:1;})[0];
+  var refDate=nextHunt?nextHunt.date:localDateStr();
   var wk=ksWeek(refDate);
   var weekRows=seasons.map(function(s){return{s:s,a:ksAgg(rows.filter(function(r){return r.season===s&&ksWeek(r.date)===wk;}))};}).filter(function(x){return x.a.days>0;});
   var weekHTML='<div class="ks-section"><div class="ks-h">Week of '+ksWeekLabel(ksSeasonOf(refDate),wk)+' in past seasons</div>'+(weekRows.length?weekRows.map(function(x){return'<div class="ks-line"><span>'+x.s+'</span><span style="color:var(--text3)">'+x.a.days+' day'+(x.a.days===1?'':'s')+' · '+x.a.hunters+' hunters</span><b>'+ksFmt(x.a.avg)+'</b></div>';}).join(''):'<div style="font-size:12px;color:var(--text3)">No kill sheets for this week yet.</div>')+'</div>';
@@ -3033,7 +3087,8 @@ async function sendChat(){
   document.getElementById('send-btn').disabled=true;document.getElementById('ai-status-text').textContent='Thinking...';document.getElementById('suggestions-row').style.display='none';
   appendMsg('user',text,false);var tid=appendTyping();
   db.chatHistory.push({role:'user',content:text});
-  var sys='You are the Field & Feather AI — expert waterfowl hunting analyst. Analyze personal hunt data and search for migration/refuge/flyway info. You know legal shooting hours (typically 30 min before sunrise to sunset for waterfowl). Flyway: '+(db.aiSettings&&db.aiSettings.flyway||'unknown')+'.'+buildCtx()+'\n\nBe specific, data-driven, concise. Use hunting terminology naturally.';
+  var nowStr=new Date().toLocaleString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+var sys='Current date and time for the user: '+nowStr+' (today is '+localDateStr()+'). Use this for anything relative like today, tomorrow or this weekend.\n\nYou are the Field & Feather AI — expert waterfowl hunting analyst. Analyze personal hunt data and search for migration/refuge/flyway info. You know legal shooting hours (typically 30 min before sunrise to sunset for waterfowl). Flyway: '+(db.aiSettings&&db.aiSettings.flyway||'unknown')+'.'+buildCtx()+'\n\nBe specific, data-driven, concise. Use hunting terminology naturally.';
   var messages=db.chatHistory.slice(-10).map(function(m){return{role:m.role,content:m.content};});
   try{
     var body={model:'claude-sonnet-5',max_tokens:4096,system:sys,messages:messages};
