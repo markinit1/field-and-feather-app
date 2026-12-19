@@ -254,6 +254,7 @@ input[type=file]{display:none}
     <button class="btn btn-outline btn-sm" onclick="openSettings()"><i class="ti ti-settings"></i></button>
   </div>
   <div class="page-content">
+    <div id="dash-huntday" style="display:none;margin-bottom:4px"></div>
     <div class="section" id="dash-countdown-section" style="display:none">
       <div class="section-title"><span>Next Hunt</span><span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="showScreen('upcoming')">All upcoming</span></div>
       <div id="dash-countdown-card"></div>
@@ -384,7 +385,7 @@ input[type=file]{display:none}
     <div class="form-group"><label class="form-label">Hunt Type</label><select class="form-input" id="hunt-type"><option value="duck">Duck</option><option value="goose">Goose</option><option value="upland">Upland</option><option value="deer">Deer</option><option value="other">Other</option></select></div>
     <div class="form-group">
       <label class="form-label">Map Location <span style="color:var(--text3);font-size:10px">— tap map to move pin</span></label>
-      <div style="display:flex;gap:6px;margin-bottom:8px"><input type="text" id="hunt-map-search" class="form-input" placeholder="Search location or type address..." style="flex:1;font-size:13px;padding:9px 12px" onkeydown="if(event.key==='Enter'){event.preventDefault();runMapSearch('hunt');}"><button class="btn btn-outline btn-sm" onclick="runMapSearch('hunt')" style="flex-shrink:0"><i class="ti ti-search"></i></button></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><input type="text" id="hunt-map-search" class="form-input" placeholder="Search location or type address..." style="flex:1;font-size:13px;padding:9px 12px" onkeydown="if(event.key==='Enter'){event.preventDefault();runMapSearch('hunt');}"><button class="btn btn-outline btn-sm" onclick="runMapSearch('hunt')" style="flex-shrink:0"><i class="ti ti-search"></i></button><button class="btn btn-outline btn-sm" onclick="huntUseMyLocation()" style="flex-shrink:0" title="Use my location"><i class="ti ti-current-location"></i></button></div>
       <div id="hunt-search-results" class="search-results"></div>
       <div class="map-wrap" style="height:260px"><div id="hunt-map" style="width:100%;height:100%;background:var(--bg3)"></div><div id="hunt-map-placeholder" class="map-placeholder"><i class="ti ti-map-2" style="font-size:32px;color:var(--text3)"></i><span style="color:var(--text3);font-size:13px">Search above, use GPS, or Drop Pin</span></div><div id="hunt-map-coords" class="map-coords-bar"></div></div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-outline btn-sm" style="flex:1" onclick="getGPS()"><i class="ti ti-gps"></i> GPS</button><button class="btn btn-outline btn-sm" style="flex:1" onclick="dropPin()"><i class="ti ti-map-pin"></i> Drop Pin</button></div>
@@ -570,6 +571,13 @@ input[type=file]{display:none}
     <div class="form-group"><label class="form-label">Reference Documents</label><div id="docs-list"></div><button class="btn btn-outline" style="margin-top:10px" onclick="document.getElementById('doc-input').click()"><i class="ti ti-upload"></i> Upload Document</button><input type="file" id="doc-input" accept=".pdf,.txt,.csv" multiple onchange="uploadDocs(this)"></div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px"><button class="btn btn-primary" onclick="saveAISettings()"><i class="ti ti-device-floppy"></i> Save</button><button class="btn btn-outline" onclick="closeSheet()">Cancel</button></div>
   </div>
+</div>
+
+<!-- Hunt Day (live logging) -->
+<input type="file" id="live-photo-input" accept="image/*" capture="environment" style="display:none" onchange="liveAddPhoto(this)">
+<div class="sheet" id="sheet-live">
+  <div class="sheet-handle"></div>
+  <div style="padding:14px 18px 40px" id="live-content"></div>
 </div>
 
 <!-- Kill sheet import -->
@@ -1266,6 +1274,7 @@ function openSweatlineDetail(id){
     +(orderLine?'<div style="font-size:14px;color:var(--text2);margin-top:4px">'+orderLine+'</div>':'')
     +(s.partySize?'<div style="font-size:14px;color:var(--text2);margin-top:4px">'+s.partySize+' hunter'+(s.partySize>1?'s':'')+' on my ticket</div>':'')
     +sweatCompareHTML(s,false)
+    +(s.huntId&&db.hunts.find(function(x){return x.id===s.huntId;})?'<button class="btn btn-outline" style="margin-top:12px" onclick="closeSheet();setTimeout(function(){openHuntDetail(\''+s.huntId+'\')},150)"><i class="ti ti-notebook"></i> View the hunt log</button>':'')
     +(s.notes?'<div style="font-size:14px;color:var(--text2);white-space:pre-wrap;margin-top:12px">'+s.notes+'</div>':'')
     +'<div style="display:flex;gap:10px;margin-top:20px">'+(s.outcome==='blind'?'<button class="btn btn-primary" style="flex:1" onclick="openPlannedHuntFrom(\''+s.date+'\',\''+s.area.replace(/'/g,"\\'")+'\')"><i class="ti ti-calendar-plus"></i> Create Planned Hunt</button>':'')+'<button class="btn btn-outline" onclick="editSweatline(\''+s.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline" style="color:var(--danger);border-color:var(--danger)" onclick="deleteSweatline(\''+s.id+'\')"><i class="ti ti-trash"></i></button></div>';
   openSheet('sheet-sweatline-detail');
@@ -1860,7 +1869,7 @@ function showScreen(name,btn){
   if(name==='stats')renderStats('season');
 }
 function openSheet(id){document.getElementById(id).classList.add('open');document.getElementById('overlay').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.sheet').forEach(function(s){s.classList.remove('open');});document.getElementById('overlay').classList.remove('open');convertingUpcomingId=null;}
+function closeSheet(){document.querySelectorAll('.sheet').forEach(function(s){s.classList.remove('open');});document.getElementById('overlay').classList.remove('open');}
 
 // ═══════════════════════════════════════════════
 // SHOOT TIME PREVIEW (Plan Hunt form)
@@ -1881,6 +1890,264 @@ function updateShootPreview(){
 // ═══════════════════════════════════════════════
 // COUNTDOWN
 // ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+// HUNT DAY — live logging while you hunt
+// A planned hunt gets a `live` object on its upcoming doc:
+//   {startedAt, endedAt, access:'reservation'|'sweatline'|'walkon', sweatlineId,
+//    blind, blindLat, blindLon, events:[{t, type:'shot'|'bird'|'lost'|'retrieve'|'note'|'photo', ...}]}
+// Every tap saves to Firestore and to a local backup, so nothing is lost if the
+// app closes or signal drops. End Hunt opens Log Hunt already filled in.
+// ═══════════════════════════════════════════════
+var liveId=null,livePanel=null,pendingLiveMeta=null;
+function huntIsToday(u){return!!u&&!u.logged&&u.date===localDateStr();}
+function liveUp(){return db.upcoming.find(function(x){return x.id===liveId;})||null;}
+function liveBackupKey(id){return'ff-live-'+id;}
+function liveTime(iso){return new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+function liveAreaName(u){return u.area||u.location||'Hunt';}
+
+async function saveLive(u){
+  try{localStorage.setItem(liveBackupKey(u.id),JSON.stringify(u.live));}catch(e){}
+  try{await userDocPath().collection('upcoming').doc(u.id).set({live:u.live},{merge:true});
+    var w=document.getElementById('live-sync');if(w)w.textContent='Saved';}
+  catch(e){var w2=document.getElementById('live-sync');if(w2)w2.textContent='Saved on phone · will sync';}
+}
+function startHunt(id){
+  var u=db.upcoming.find(function(x){return x.id===id;});if(!u)return;
+  liveId=id;livePanel=null;
+  // prefer the local backup if it has more taps than what came from the server
+  try{var b=JSON.parse(localStorage.getItem(liveBackupKey(id))||'null');
+    if(b&&(!u.live||(b.events||[]).length>(u.live.events||[]).length))u.live=b;}catch(e){}
+  if(!u.live){u.live={startedAt:new Date().toISOString(),events:[]};saveLive(u);}
+  closeSheet();setTimeout(function(){renderLive();openSheet('sheet-live');},120);
+}
+function liveCounts(L){
+  var c={shot:0,bird:0,lost:0,retrieve:0,made:0,marks:0,blinds:0};
+  (L.events||[]).forEach(function(e){
+    if(e.type==='shot')c.shot++;else if(e.type==='bird')c.bird++;else if(e.type==='lost')c.lost++;
+    else if(e.type==='retrieve'){c.retrieve++;if(e.result!=='missed')c.made++;if(e.kind==='mark')c.marks++;if(e.kind==='blind')c.blinds++;}
+  });
+  return c;
+}
+function liveEventText(e){
+  if(e.type==='shot')return'Shot';
+  if(e.type==='bird')return'Bird down — '+e.species+(e.sex&&e.sex!=='mixed'?' ('+e.sex+')':'');
+  if(e.type==='lost')return'Lost bird';
+  if(e.type==='retrieve')return'Dog retrieve — '+(e.result==='missed'?'missed':(e.kind==='blind'?'blind retrieve':'marked retrieve'));
+  if(e.type==='note')return'Note: '+e.text;
+  if(e.type==='photo')return'Photo';
+  if(e.type==='checkin')return e.text;
+  return e.type;
+}
+function addLiveEvent(ev){
+  var u=liveUp();if(!u)return;
+  ev.t=new Date().toISOString();u.live.events.push(ev);livePanel=null;
+  if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){}
+  saveLive(u);renderLive();
+}
+function undoLive(){
+  var u=liveUp();if(!u||!u.live.events.length)return;
+  var last=u.live.events[u.live.events.length-1];
+  if(last.type==='checkin')return;
+  if(!confirm('Undo "'+liveEventText(last)+'" ('+liveTime(last.t)+')?'))return;
+  u.live.events.pop();saveLive(u);renderLive();
+}
+function liveSpeciesChoices(u){
+  var type=u.type==='goose'?'goose':u.type==='duck'?'duck':'mixed';
+  var pool=type==='goose'?GOOSE:type==='duck'?DUCK:[...DUCK,...GOOSE];
+  var counts={};(db.hunts||[]).forEach(function(h){(h.species||[]).forEach(function(s){if(pool.indexOf(s.name)>=0)counts[s.name]=(counts[s.name]||0)+(s.count||0);});});
+  var ranked=pool.slice().sort(function(a,b){return(counts[b]||0)-(counts[a]||0);});
+  return{top:ranked.slice(0,8),all:pool};
+}
+function liveSetPanel(p){livePanel=livePanel===p?null:p;renderLive();}
+var liveBirdSpecies=null;
+
+function renderLive(){
+  var u=liveUp(),el=document.getElementById('live-content');if(!u||!el)return;
+  var L=u.live,c=liveCounts(L);
+  var started=L.startedAt?liveTime(L.startedAt):'';
+  var head='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2)">Hunt Day · started '+started+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+ksEsc(liveAreaName(u))+(L.blind?' · '+ksEsc(L.blind):'')+'</div></div><div id="live-sync" style="font-size:11px;color:var(--text3);padding-top:4px">Saved</div></div>';
+
+  // Step 1 — how did you get in?
+  if(!L.access){
+    el.innerHTML=head+'<div class="ks-section"><div class="ks-h">How did you get in today?</div>'
+      +'<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">'
+      +'<button class="btn btn-outline" onclick="liveAccess(\'reservation\')"><i class="ti ti-ticket"></i> Reservation</button>'
+      +'<button class="btn btn-outline" onclick="liveSetPanel(\'sweat\')"><i class="ti ti-users"></i> Sweatline</button>'
+      +'<button class="btn btn-outline" onclick="liveAccess(\'walkon\')"><i class="ti ti-walk"></i> Walk-on</button></div>'
+      +(livePanel==='sweat'?'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">'
+        +'<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label class="form-label">Ticket #</label><input type="number" class="form-input" id="live-sw-ticket" inputmode="numeric"></div><div class="form-group" style="flex:1"><label class="form-label">Draw #</label><input type="number" class="form-input" id="live-sw-order" inputmode="numeric" placeholder="shoot order"></div></div>'
+        +'<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label class="form-label">Hunters on ticket</label><select class="form-input" id="live-sw-party"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div><div class="form-group" style="flex:1"><label class="form-label">Total tickets</label><input type="number" class="form-input" id="live-sw-total" inputmode="numeric" placeholder="optional"></div></div>'
+        +'<button class="btn btn-primary" onclick="liveSweatline(\'blind\')"><i class="ti ti-check"></i> I got a blind</button>'
+        +'<button class="btn btn-outline" style="margin-top:8px" onclick="liveSweatline(\'no_blind\')">Didn\'t get a blind — log attempt and stop</button></div>':'')
+      +'</div>';
+    return;
+  }
+  // Step 2 — blind
+  if(L.blind===undefined){
+    el.innerHTML=head+'<div class="ks-section"><div class="ks-h">Your blind / pond</div>'
+      +'<div class="form-group"><input type="text" class="form-input" id="live-blind" placeholder="W-10, Pond 4…" list="live-blind-list"><datalist id="live-blind-list">'+liveKnownBlinds(u).map(function(b){return'<option value="'+ksEsc(b)+'">';}).join('')+'</datalist></div>'
+      +'<button class="btn btn-primary" onclick="liveSetBlind(true)"><i class="ti ti-current-location"></i> I\'m at my blind — use GPS</button>'
+      +'<button class="btn btn-outline" style="margin-top:8px" onclick="liveSetBlind(false)">Save without GPS</button>'
+      +'<div id="live-gps-msg" style="font-size:12px;color:var(--text3);margin-top:8px">GPS drops the pin on your blind and saves it under '+ksEsc(liveAreaName(u))+' for next time.</div></div>';
+    return;
+  }
+  // Step 3 — live log
+  var tiles=[['shot','Shots',c.shot],['bird','Birds',c.bird],['lost','Lost',c.lost],['retrieve','Retrieves',c.made+'/'+c.retrieve]];
+  var tally='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">'+tiles.map(function(t){return'<div style="background:var(--bg3);border-radius:12px;padding:10px 4px;text-align:center"><div style="font-family:\'Playfair Display\',serif;font-size:24px;color:var(--accent)">'+t[2]+'</div><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">'+t[1]+'</div></div>';}).join('')+'</div>';
+  var bigBtn=function(onclick,icon,label,primary){return'<button class="btn '+(primary?'btn-primary':'btn-outline')+'" style="padding:16px 8px;font-size:15px" onclick="'+onclick+'"><i class="ti '+icon+'"></i> '+label+'</button>';};
+  var grid='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +bigBtn("addLiveEvent({type:'shot'})",'ti-target','Shot',true)
+    +bigBtn("liveSetPanel('bird')",'ti-feather','Bird Down',true)
+    +bigBtn("addLiveEvent({type:'lost'})",'ti-help-circle','Lost Bird')
+    +bigBtn("liveSetPanel('dog')",'ti-dog','Dog Retrieve')
+    +bigBtn("liveSetPanel('note')",'ti-pencil','Note')
+    +bigBtn("document.getElementById('live-photo-input').click()",'ti-camera','Photo')
+    +'</div>';
+  var panel='';
+  if(livePanel==='bird'){
+    var ch=liveSpeciesChoices(u);
+    if(!liveBirdSpecies){
+      panel='<div class="ks-section" style="margin-top:10px"><div class="ks-h">Which species?</div><div style="display:flex;flex-wrap:wrap;gap:6px">'
+        +ch.top.map(function(s){return'<button class="ks-chip" onclick="liveBirdSpecies=\''+s.replace(/'/g,"\\'")+'\';renderLive()">'+ksEsc(s)+'</button>';}).join('')
+        +'</div><select class="form-input" style="margin-top:8px" onchange="if(this.value){liveBirdSpecies=this.value;renderLive();}"><option value="">More species…</option>'+ch.all.map(function(s){return'<option>'+ksEsc(s)+'</option>';}).join('')+'</select></div>';
+    }else{
+      var sp=liveBirdSpecies.replace(/'/g,"\\'");
+      panel='<div class="ks-section" style="margin-top:10px"><div class="ks-h">'+ksEsc(liveBirdSpecies)+'</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'
+        +['drake','hen','mixed'].map(function(x){return'<button class="btn btn-outline" onclick="liveAddBird(\''+sp+'\',\''+x+'\')">'+(x==='mixed'?'Unknown':x.charAt(0).toUpperCase()+x.slice(1))+'</button>';}).join('')
+        +'</div><button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="liveBirdSpecies=null;renderLive()">Change species</button></div>';
+    }
+  }else if(livePanel==='dog'){
+    panel='<div class="ks-section" style="margin-top:10px"><div class="ks-h">Dog retrieve</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'
+      +'<button class="btn btn-outline" onclick="addLiveEvent({type:\'retrieve\',kind:\'mark\',result:\'made\'})">Marked ✓</button>'
+      +'<button class="btn btn-outline" onclick="addLiveEvent({type:\'retrieve\',kind:\'blind\',result:\'made\'})">Blind ✓</button>'
+      +'<button class="btn btn-outline" onclick="addLiveEvent({type:\'retrieve\',kind:\'none\',result:\'missed\'})">Missed ✗</button></div></div>';
+  }else if(livePanel==='note'){
+    panel='<div class="ks-section" style="margin-top:10px"><textarea class="form-input" id="live-note" placeholder="Flight came in from the north, birds working the left side…" style="min-height:70px"></textarea><button class="btn btn-primary" style="margin-top:8px" onclick="var v=document.getElementById(\'live-note\').value.trim();if(v)addLiveEvent({type:\'note\',text:v});">Add note</button></div>';
+  }
+  var tl=(L.events||[]).slice().reverse();
+  var timeline='<div class="ks-section" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="ks-h" style="margin:0">Timeline</div>'+(tl.length&&tl[0].type!=='checkin'?'<button class="btn btn-outline btn-sm" onclick="undoLive()"><i class="ti ti-arrow-back-up"></i> Undo last</button>':'')+'</div>'
+    +(tl.length?tl.map(function(e){return'<div class="ks-line"><span style="color:var(--text3);min-width:62px">'+liveTime(e.t)+'</span><span style="text-align:left;color:var(--text)">'+ksEsc(liveEventText(e))+'</span></div>';}).join(''):'<div style="font-size:12px;color:var(--text3)">Nothing logged yet.</div>')+'</div>';
+  el.innerHTML=head+tally+grid+panel+timeline
+    +'<button class="btn btn-primary" style="margin-top:14px;background:var(--danger);border-color:var(--danger)" onclick="endHunt()"><i class="ti ti-flag"></i> End Hunt &amp; Log It</button>'
+    +'<button class="btn btn-outline" style="margin-top:8px" onclick="closeSheet()">Minimize (keeps running)</button>';
+}
+function liveKnownBlinds(u){
+  var area=(u.area||'').toLowerCase(),out={};
+  (db.hunts||[]).forEach(function(h){if(h.location&&(!area||(h.area||'').toLowerCase()===area))out[h.location]=1;});
+  return Object.keys(out).slice(0,30);
+}
+function liveAddBird(species,sex){liveBirdSpecies=null;addLiveEvent({type:'bird',species:species,sex:sex});}
+function liveAccess(kind){
+  var u=liveUp();if(!u)return;u.live.access=kind;
+  u.live.events.push({t:new Date().toISOString(),type:'checkin',text:'Checked in — '+(kind==='walkon'?'walk-on':kind)});
+  livePanel=null;saveLive(u);renderLive();
+}
+async function liveSweatline(outcome){
+  var u=liveUp();if(!u)return;
+  var entry={id:Date.now().toString(),area:liveAreaName(u),date:u.date,ticket:parseInt(document.getElementById('live-sw-ticket').value)||null,
+    totalTickets:parseInt(document.getElementById('live-sw-total').value)||null,shootOrder:parseInt(document.getElementById('live-sw-order').value)||null,
+    partySize:parseInt(document.getElementById('live-sw-party').value)||null,outcome:outcome,photoCount:0,notes:'Logged from Hunt Day',planId:u.id};
+  try{await saveSweatlineDoc(entry);}catch(e){alert('Could not save the sweatline entry:\n\n'+(e&&e.message?e.message:e));return;}
+  db.sweatline.unshift(entry);db.sweatline.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+  if(typeof renderSweatlineList==='function')renderSweatlineList();
+  if(outcome==='no_blind'){
+    // no hunt today — drop the live session, keep the plan for logging/removal
+    delete u.live;try{localStorage.removeItem(liveBackupKey(u.id));}catch(e){}
+    try{await userDocPath().collection('upcoming').doc(u.id).set({live:firebase.firestore.FieldValue.delete()},{merge:true});}catch(e){}
+    closeSheet();alert('Sweatline attempt saved (no blind). You can remove today\'s planned hunt from Upcoming if you\'re heading home.');
+    renderUpcoming();renderDashboard();return;
+  }
+  u.live.access='sweatline';u.live.sweatlineId=entry.id;
+  u.live.events.push({t:new Date().toISOString(),type:'checkin',text:'Sweatline — got a blind'+(entry.shootOrder?' (draw #'+entry.shootOrder+')':'')});
+  livePanel=null;saveLive(u);renderLive();
+}
+function liveSetBlind(useGps){
+  var u=liveUp();if(!u)return;
+  var name=(document.getElementById('live-blind').value||'').trim();
+  var finish=function(lat,lon){
+    u.live.blind=name||'';if(lat!=null){u.live.blindLat=lat.toFixed(5);u.live.blindLon=lon.toFixed(5);}
+    u.live.events.push({t:new Date().toISOString(),type:'checkin',text:'In the blind'+(name?' — '+name:'')+(lat!=null?' (GPS pinned)':'')});
+    saveLive(u);renderLive();
+  };
+  if(!useGps||!navigator.geolocation){finish(null,null);return;}
+  var msg=document.getElementById('live-gps-msg');if(msg)msg.textContent='Getting your location…';
+  navigator.geolocation.getCurrentPosition(function(p){finish(p.coords.latitude,p.coords.longitude);},
+    function(err){if(msg)msg.innerHTML='<span style="color:var(--danger)">Couldn\'t get GPS ('+ksEsc(err.message||'denied')+'). Check Location is allowed for Safari, or save without GPS and set the pin later.</span>';},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+async function liveAddPhoto(input){
+  var f=input.files&&input.files[0];input.value='';if(!f)return;
+  var u=liveUp();if(!u)return;
+  var data=await new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsDataURL(f);});
+  var small=await compressImage(data,1000,0.7);
+  var pid=Date.now().toString();
+  try{await userDocPath().collection('upcoming').doc(u.id).collection('livePhotos').doc(pid).set({data:small,t:new Date().toISOString()});}
+  catch(e){alert('Photo could not be saved:\n\n'+(e&&e.message?e.message:e));return;}
+  addLiveEvent({type:'photo',photoId:pid});
+}
+async function loadLivePhotos(id){
+  try{var snap=await userDocPath().collection('upcoming').doc(id).collection('livePhotos').get();
+    var arr=[];snap.forEach(function(d){arr.push(d.data());});arr.sort(function(a,b){return a.t<b.t?-1:1;});return arr.map(function(x){return x.data;});}
+  catch(e){return[];}
+}
+function endHunt(){
+  var u=liveUp();if(!u)return;
+  if(!confirm('End the hunt and fill in the log?'))return;
+  u.live.endedAt=new Date().toISOString();saveLive(u);
+  convertToJournal(u.id);
+}
+// Fill Log Hunt from the live session (called by convertToJournal)
+function applyLiveToLogForm(u){
+  pendingLiveMeta=null;
+  if(!u.live)return;
+  var L=u.live,c=liveCounts(L);
+  var hits=c.bird+c.lost;
+  var set=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};
+  set('hunt-shots',c.shot||'');set('hunt-hits',hits||'');set('hunt-misses',c.shot?Math.max(0,c.shot-hits):'');
+  set('hunt-harvested',c.bird||'');set('hunt-lost',c.lost||'');
+  if(c.retrieve){set('hunt-dog-made',c.made);set('hunt-dog-att',c.retrieve);set('hunt-dog-marks',c.marks);set('hunt-dog-blinds',c.blinds);}
+  var map={};(L.events||[]).forEach(function(e){if(e.type!=='bird')return;if(!map[e.species])map[e.species]={name:e.species,drake:0,hen:0,unk:0};map[e.species][e.sex==='drake'?'drake':e.sex==='hen'?'hen':'unk']++;});
+  currentSpecies=Object.values(map);
+  if(L.blind){set('hunt-location',L.blind);document.getElementById('hunt-sheet-title').textContent='Log Hunt — '+L.blind;}
+  if(L.blindLat){currentLat=L.blindLat;currentLon=L.blindLon;}
+  var lines=(L.events||[]).filter(function(e){return e.type!=='photo';}).map(function(e){return liveTime(e.t)+' — '+liveEventText(e);});
+  var span=L.startedAt?('Hunted '+liveTime(L.startedAt)+(L.endedAt?' – '+liveTime(L.endedAt):'')):'';
+  var notesEl=document.getElementById('hunt-notes');
+  notesEl.value=[u.notes||'',span,lines.length?'Timeline:\n'+lines.join('\n'):''].filter(Boolean).join('\n\n');
+  pendingLiveMeta={planId:u.id,access:L.access||null,sweatlineId:L.sweatlineId||null,startedAt:L.startedAt||null,endedAt:L.endedAt||null,liveEvents:L.events||[]};
+  updateShotPct&&updateShotPct();
+  loadLivePhotos(u.id).then(function(ph){if(ph.length&&convertingUpcomingId===u.id){huntPhotos=huntPhotos.concat(ph);renderPhotoGrid();}});
+}
+// Hunt detail: how you got in + the day's timeline
+function huntLiveHTML(h){
+  var out='';
+  if(h.access){
+    var sw=h.sweatlineId?db.sweatline.find(function(s){return s.id===h.sweatlineId;}):null;
+    var txt=h.access==='sweatline'?('Got in via Sweatline'+(sw&&sw.shootOrder?' · draw #'+sw.shootOrder:'')+(sw&&sw.partySize?' · '+sw.partySize+' hunter'+(sw.partySize>1?'s':''):'')):h.access==='reservation'?'Reservation':'Walk-on';
+    out+='<div class="ks-card" style="margin-bottom:12px"'+(sw?' onclick="openSweatlineDetail(\''+sw.id+'\')"':'')+'><i class="ti ti-ticket" style="color:var(--accent2)"></i> '+txt+(h.startedAt?'<div style="font-size:12px;color:var(--text3);margin-top:3px">Hunted '+liveTime(h.startedAt)+(h.endedAt?' – '+liveTime(h.endedAt):'')+'</div>':'')+'</div>';
+  }
+  if(h.liveEvents&&h.liveEvents.length){
+    out+='<details class="ks-section" style="margin-bottom:12px"><summary style="cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Timeline · '+h.liveEvents.length+' entries</summary>'
+      +h.liveEvents.map(function(e){return'<div class="ks-line"><span style="color:var(--text3);min-width:62px">'+liveTime(e.t)+'</span><span style="text-align:left;color:var(--text)">'+ksEsc(liveEventText(e))+'</span></div>';}).join('')+'</details>';
+  }
+  return out;
+}
+// Dashboard: today's hunt banner
+function renderHuntDayBanner(){
+  var el=document.getElementById('dash-huntday');if(!el)return;
+  var u=(db.upcoming||[]).filter(huntIsToday)[0];
+  if(!u){el.style.display='none';return;}
+  var running=u.live&&!u.live.endedAt,c=u.live?liveCounts(u.live):null;
+  el.style.display='block';
+  el.innerHTML='<div class="ks-card" style="border-color:var(--accent);display:flex;align-items:center;gap:12px" onclick="startHunt(\''+u.id+'\')"><i class="ti ti-'+(running?'player-play':'flag')+'" style="font-size:26px;color:var(--accent)"></i><div style="flex:1"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2)">Hunt Day</div><div style="font-size:15px">'+ksEsc(liveAreaName(u))+(u.live&&u.live.blind?' · '+ksEsc(u.live.blind):'')+'</div>'+(running?'<div style="font-size:12px;color:var(--text3)">'+c.shot+' shots · '+c.bird+' birds — tap to resume</div>':'<div style="font-size:12px;color:var(--text3)">Tap to start logging live</div>')+'</div><i class="ti ti-chevron-right" style="color:var(--text3)"></i></div>';
+}
+// "Use my location" on the Log Hunt map
+function huntUseMyLocation(){
+  if(!navigator.geolocation){alert('Location is not available on this device.');return;}
+  navigator.geolocation.getCurrentPosition(function(p){initHuntMap(p.coords.latitude,p.coords.longitude);},
+    function(err){alert('Couldn\'t get your location: '+(err.message||'permission denied'));},{enableHighAccuracy:true,timeout:15000});
+}
+
 function getNextUpcoming(){
   var now=new Date();
   return db.upcoming.filter(function(u){return new Date(u.date+'T'+(u.time||'05:00')+':00')>now&&!u.logged;}).sort(function(a,b){return a.date.localeCompare(b.date);})[0]||null;
@@ -2191,17 +2458,18 @@ function filterUpcoming(f,btn){upFilter=f;document.querySelectorAll('#screen-upc
 function renderUpcomingFiltered(f){
   var container=document.getElementById('upcoming-list');var now=new Date();
   var list=[...db.upcoming];
-  if(f==='upcoming')list=list.filter(function(u){return new Date(u.date+'T12:00:00')>=now&&!u.logged;});
-  else if(f==='unlogged')list=list.filter(function(u){return new Date(u.date+'T23:59:00')<now&&!u.logged;});
+  var todayStr=localDateStr();
+  if(f==='upcoming')list=list.filter(function(u){return u.date>=todayStr&&!u.logged;});
+  else if(f==='unlogged')list=list.filter(function(u){return u.date<todayStr&&!u.logged;});
   list.sort(function(a,b){return a.date.localeCompare(b.date);});
   if(!list.length){container.innerHTML='<div style="text-align:center;padding:40px 0;color:var(--text3)"><i class="ti ti-calendar" style="font-size:32px;margin-bottom:8px;display:block"></i>'+(f==='unlogged'?'No hunts need logging':'No upcoming hunts planned')+'</div>';return;}
   container.innerHTML=list.map(function(u){
     var d=new Date(u.date+'T12:00:00');var ds=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-    var isPast=new Date(u.date+'T23:59:00')<now;
+    var isPast=u.date<localDateStr();var isToday=huntIsToday(u);
     var sc=u.suitability==='green'?'badge-green':u.suitability==='yellow'?'badge-gold':'badge-red';
     var shootHTML='';
     if(u.lat){var tt=getSunTimes(u.date,parseFloat(u.lat),parseFloat(u.lon));if(tt){var ssd=u.manualShootStart?fmtTimeStr(u.manualShootStart,u.date):new Date(tt.sunrise.getTime()-30*60000);var sed=u.manualShootEnd?fmtTimeStr(u.manualShootEnd,u.date):tt.sunset;shootHTML='<div class="shoot-block" style="margin-top:10px"><div class="shoot-block-title"><i class="ti ti-sun" style="color:var(--sunrise)"></i> Shooting Hours '+(u.manualShootStart?'<span class="manual-badge">Manual</span>':'<span style="font-size:9px;color:var(--text3)">(½ hr before sunrise)</span>')+'</div>'+(tt.sunrise&&!u.manualShootStart?'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunrise" style="color:var(--sunrise)"></i>Sunrise</div><div class="shoot-val c-sunrise">'+fmt12(tt.sunrise)+'</div></div>':'')+'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-alarm" style="color:var(--accent)"></i>Shoot Start</div><div class="shoot-val c-shoot">'+fmt12(ssd)+'</div></div>'+(sed?'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunset" style="color:var(--sunset)"></i>'+(u.manualShootEnd?'Shoot End':'Sunset')+'</div><div class="shoot-val c-sunset">'+fmt12(sed)+'</div></div>':'')+'</div>';}}else{shootHTML='<div style="font-size:12px;color:var(--text3);margin-top:8px;padding:8px;background:var(--bg3);border-radius:8px"><i class="ti ti-info-circle"></i> Add GPS to calculate shoot times</div>';}
-    return'<div class="upcoming-card"><div class="hunt-item-header"><div><div class="hunt-date-lbl">'+ds+' &middot; '+formatTime(u.time||'05:00')+'</div><div class="hunt-location">'+u.location+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+u.type.charAt(0).toUpperCase()+u.type.slice(1)+(u.party&&u.party.length?' &middot; '+u.party.join(', '):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">'+(u.logged?'<span class="badge badge-green">Logged</span>':isPast?'<span class="badge badge-red">Needs Log</span>':'<span class="badge badge-blue">Planned</span>')+(u.suitability?'<span class="badge '+sc+'">'+(u.suitability==='green'?'Great':u.suitability==='yellow'?'Fair':'Rough')+'</span>':'')+'</div></div>'+shootHTML+(u.forecastTemp?'<div style="display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap"><div class="forecast-chip"><i class="ti ti-thermometer" style="color:var(--accent2)"></i>'+u.forecastTemp+(u.forecastTempLow?'&deg;/'+u.forecastTempLow+'&deg;F':'&deg;F')+'</div><div class="forecast-chip"><i class="ti ti-wind" style="color:var(--accent2)"></i>'+u.forecastWind+'mph'+(u.forecastWindDir?' '+u.forecastWindDir:'')+'</div>'+(u.forecastSky?'<div class="forecast-chip"><i class="ti ti-cloud" style="color:var(--accent2)"></i>'+u.forecastSky+'</div>':'')+'</div>'+trendHTML(u):'')+gearChipHTML(u)+(u.lat?'<div class="map-wrap" style="height:140px;margin-top:10px" id="up-card-map-wrap-'+u.id+'"><div id="up-card-map-'+u.id+'" style="width:100%;height:100%;background:var(--bg3)"></div></div>':'')+'<div class="upcoming-actions">'+(u.logged?'':'<button class="btn btn-info btn-sm" style="flex:1" onclick="recheckForecast(\''+u.id+'\')"><i class="ti ti-refresh"></i> Forecast</button><button class="btn btn-primary btn-sm" style="flex:1" onclick="convertToJournal(\''+u.id+'\')"><i class="ti ti-notebook"></i> Log It</button>')+'<button class="btn btn-outline btn-sm" onclick="editUpcoming(\''+u.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline btn-sm" onclick="duplicateUpcoming(\''+u.id+'\')"><i class="ti ti-copy"></i></button><button class="btn btn-outline btn-sm" onclick="deleteUpcoming(\''+u.id+'\')"><i class="ti ti-trash"></i></button></div></div>';
+    return'<div class="upcoming-card"><div class="hunt-item-header"><div><div class="hunt-date-lbl">'+ds+' &middot; '+formatTime(u.time||'05:00')+'</div><div class="hunt-location">'+u.location+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+u.type.charAt(0).toUpperCase()+u.type.slice(1)+(u.party&&u.party.length?' &middot; '+u.party.join(', '):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">'+(u.logged?'<span class="badge badge-green">Logged</span>':isPast?'<span class="badge badge-red">Needs Log</span>':isToday?'<span class="badge badge-green">Today</span>':'<span class="badge badge-blue">Planned</span>')+(u.suitability?'<span class="badge '+sc+'">'+(u.suitability==='green'?'Great':u.suitability==='yellow'?'Fair':'Rough')+'</span>':'')+'</div></div>'+(isToday?'<button class="btn btn-primary" style="margin-top:10px" onclick="startHunt(\''+u.id+'\')"><i class="ti ti-'+(u.live&&!u.live.endedAt?'player-play':'flag')+'"></i> '+(u.live&&!u.live.endedAt?'Resume Hunt':'Start Hunt')+'</button>':'')+shootHTML+(u.forecastTemp?'<div style="display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap"><div class="forecast-chip"><i class="ti ti-thermometer" style="color:var(--accent2)"></i>'+u.forecastTemp+(u.forecastTempLow?'&deg;/'+u.forecastTempLow+'&deg;F':'&deg;F')+'</div><div class="forecast-chip"><i class="ti ti-wind" style="color:var(--accent2)"></i>'+u.forecastWind+'mph'+(u.forecastWindDir?' '+u.forecastWindDir:'')+'</div>'+(u.forecastSky?'<div class="forecast-chip"><i class="ti ti-cloud" style="color:var(--accent2)"></i>'+u.forecastSky+'</div>':'')+'</div>'+trendHTML(u):'')+gearChipHTML(u)+(u.lat?'<div class="map-wrap" style="height:140px;margin-top:10px" id="up-card-map-wrap-'+u.id+'"><div id="up-card-map-'+u.id+'" style="width:100%;height:100%;background:var(--bg3)"></div></div>':'')+'<div class="upcoming-actions">'+(u.logged?'':'<button class="btn btn-info btn-sm" style="flex:1" onclick="recheckForecast(\''+u.id+'\')"><i class="ti ti-refresh"></i> Forecast</button><button class="btn btn-primary btn-sm" style="flex:1" onclick="convertToJournal(\''+u.id+'\')"><i class="ti ti-notebook"></i> Log It</button>')+'<button class="btn btn-outline btn-sm" onclick="editUpcoming(\''+u.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline btn-sm" onclick="duplicateUpcoming(\''+u.id+'\')"><i class="ti ti-copy"></i></button><button class="btn btn-outline btn-sm" onclick="deleteUpcoming(\''+u.id+'\')"><i class="ti ti-trash"></i></button></div></div>';
   }).join('');
   list.forEach(function(u){
     if(!u.lat)return;
@@ -2234,6 +2502,8 @@ function convertToJournal(id){
     document.getElementById('hunt-sheet-title').textContent='Log Hunt — '+u.location;
     document.getElementById('hunt-date').value=u.date;
     document.getElementById('hunt-location').value=u.location;
+    document.getElementById('hunt-area').value=u.area||'';
+    populateHuntSeasonSelect(calcSeasonForDate(u.date));
     document.getElementById('hunt-type').value=u.type;
     document.getElementById('hunt-temp').value=u.forecastTemp||'';
     document.getElementById('hunt-wind').value=u.forecastWind||'';
@@ -2248,11 +2518,13 @@ function convertToJournal(id){
     document.getElementById('shot-pct-preview').textContent='—';
     document.getElementById('hunt-map-search').value='';
     document.getElementById('hunt-search-results').style.display='none';
-    renderSpeciesRows();renderPhotoGrid();
     convertingUpcomingId=id;
+    applyLiveToLogForm(u);
+    renderSpeciesRows();renderPhotoGrid();
     openSheet('sheet-hunt');
     ['hunt-shots','hunt-hits','hunt-misses'].forEach(function(i){document.getElementById(i).addEventListener('input',updateShotPct);});
-    if(u.lat&&u.lon)setTimeout(function(){initHuntMap(u.lat,u.lon);},400);
+    var pinLat=(u.live&&u.live.blindLat)||u.lat,pinLon=(u.live&&u.live.blindLon)||u.lon;
+    if(pinLat&&pinLon)setTimeout(function(){initHuntMap(pinLat,pinLon);},400);
   },200);
 }
 
@@ -2279,7 +2551,7 @@ function autoSetHuntSeason(){
   populateHuntSeasonSelect(calcSeasonForDate(dv));
 }
 function openNewHunt(){
-  editingHuntId=null;currentSpecies=[];huntPhotos=[];currentLat=null;currentLon=null;convertingUpcomingId=null;
+  editingHuntId=null;currentSpecies=[];huntPhotos=[];currentLat=null;currentLon=null;convertingUpcomingId=null;pendingLiveMeta=null;
   teardownMap('hunt-map');huntMap=null;huntMarker=null;
   document.getElementById('hunt-sheet-title').textContent='Log New Hunt';
   document.getElementById('hunt-date').value=localDateStr();
@@ -2384,6 +2656,9 @@ async function saveHunt(){
   if(_savingHunt)return;
   _savingHunt=true;
   var hunt={id:editingHuntId||Date.now().toString(),date:document.getElementById('hunt-date').value,area:document.getElementById('hunt-area').value||'',location:document.getElementById('hunt-location').value||'Unknown',type:document.getElementById('hunt-type').value,lat:currentLat,lon:currentLon,temp:document.getElementById('hunt-temp').value,tempLow:document.getElementById('hunt-temp-low').value,wind:document.getElementById('hunt-wind').value,windDir:document.getElementById('hunt-wind-dir').value,sky:document.getElementById('hunt-sky').value,species:speciesToFlat(currentSpecies),shots:parseInt(document.getElementById('hunt-shots').value)||0,hits:parseInt(document.getElementById('hunt-hits').value)||0,misses:parseInt(document.getElementById('hunt-misses').value)||0,harvested:parseInt(document.getElementById('hunt-harvested').value)||0,lost:parseInt(document.getElementById('hunt-lost').value)||0,dogMade:parseInt(document.getElementById('hunt-dog-made').value)||0,dogAtt:parseInt(document.getElementById('hunt-dog-att').value)||0,dogMarks:parseInt(document.getElementById('hunt-dog-marks').value)||0,dogBlinds:parseInt(document.getElementById('hunt-dog-blinds').value)||0,dogNotes:document.getElementById('hunt-dog-notes').value,notes:document.getElementById('hunt-notes').value,photoCount:huntPhotos.length,season:document.getElementById('hunt-season').value||calcSeasonForDate(document.getElementById('hunt-date').value)};
+  var LIVE_KEYS=['planId','access','sweatlineId','startedAt','endedAt','liveEvents'];
+  if(convertingUpcomingId&&pendingLiveMeta)Object.assign(hunt,pendingLiveMeta);
+  else if(editingHuntId){var prevH=db.hunts.find(function(x){return x.id===editingHuntId;});if(prevH)LIVE_KEYS.forEach(function(k){if(prevH[k]!=null)hunt[k]=prevH[k];});}
   // Firestore rejects `undefined` field values outright — null is fine, undefined is not.
   Object.keys(hunt).forEach(function(k){if(hunt[k]===undefined)hunt[k]=null;});
   var saveBtn=document.getElementById('save-hunt-btn');
@@ -2396,9 +2671,11 @@ async function saveHunt(){
     if(editingHuntId){var idx=db.hunts.findIndex(function(h){return h.id===editingHuntId;});if(idx>=0)db.hunts[idx]=hunt;}else db.hunts.unshift(hunt);
     if(convertingUpcomingId){
       var up=db.upcoming.find(function(x){return x.id===convertingUpcomingId;});
-      if(up){up.logged=true;try{await saveUpcomingDoc(up);}catch(e){}}
+      if(up){up.logged=true;try{await saveUpcomingDoc(up);}catch(e){}try{localStorage.removeItem(liveBackupKey(up.id));}catch(e){}}
       renderUpcoming();
     }
+    if(hunt.sweatlineId){var swE=db.sweatline.find(function(x){return x.id===hunt.sweatlineId;});if(swE&&swE.huntId!==hunt.id){swE.huntId=hunt.id;try{await saveSweatlineDoc(swE);}catch(e){}}}
+    pendingLiveMeta=null;convertingUpcomingId=null;
     closeSheet();renderDashboard();
   }catch(e){
     alert('Could not save this hunt:\n\n'+(e&&e.message?e.message:'Unknown error')+'\n\nYour entry has not been lost — try saving again.');
@@ -2450,7 +2727,7 @@ function openHuntDetail(id){
   var shootH='';
   if(h.lat){var tt=getSunTimes(h.date,parseFloat(h.lat),parseFloat(h.lon));if(tt){var ss=new Date(tt.sunrise.getTime()-30*60000);shootH='<div class="shoot-block" style="margin-bottom:16px"><div class="shoot-block-title"><i class="ti ti-sun" style="color:var(--sunrise)"></i> Shooting Hours (this hunt)</div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunrise" style="color:var(--sunrise)"></i>Sunrise</div><div class="shoot-val c-sunrise">'+fmt12(tt.sunrise)+'</div></div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-alarm" style="color:var(--accent)"></i>Shoot Start</div><div class="shoot-val c-shoot">'+fmt12(ss)+'</div></div><div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunset" style="color:var(--sunset)"></i>Sunset</div><div class="shoot-val c-sunset">'+fmt12(tt.sunset)+'</div></div></div>';}}
   var mapH='';if(h.lat)mapH='<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Location</div><div id="detail-map-'+h.id+'" style="height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--border)"></div></div>';
-  document.getElementById('detail-content').innerHTML='<div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px">'+ds+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+h.location+'</div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="editHunt(\''+h.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-danger btn-sm" onclick="deleteHunt(\''+h.id+'\')"><i class="ti ti-trash"></i></button></div></div>'+ksHuntCompareHTML(h)+shootH+(h.temp||h.wind||h.sky?'<div class="weather-strip" style="margin-bottom:16px">'+(h.temp?'<div class="weather-item"><i class="ti ti-thermometer"></i><div class="weather-val">'+h.temp+'°</div><div class="weather-lbl">'+(h.tempLow?'High':'Temp')+'</div></div>':'')+(h.tempLow?'<div class="weather-item"><i class="ti ti-temperature-minus"></i><div class="weather-val">'+h.tempLow+'°</div><div class="weather-lbl">Low</div></div>':'')+(h.wind?'<div class="weather-item"><i class="ti ti-wind"></i><div class="weather-val">'+h.wind+(h.windDir?' '+h.windDir:'')+'</div><div class="weather-lbl">Wind</div></div>':'')+(h.sky?'<div class="weather-item"><i class="ti ti-cloud"></i><div class="weather-val" style="font-size:11px">'+h.sky+'</div><div class="weather-lbl">Sky</div></div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Shooting</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+sp+'</div><div class="stat-lbl">Shot %</div></div><div class="stat"><div class="stat-val">'+h.hits+'</div><div class="stat-lbl">Hits</div></div><div class="stat"><div class="stat-val">'+h.shots+'</div><div class="stat-lbl">Shots</div></div></div></div><div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Harvest</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+rp+'</div><div class="stat-lbl">Retrieve %</div></div><div class="stat"><div class="stat-val">'+h.harvested+'</div><div class="stat-lbl">Harvested</div></div><div class="stat"><div class="stat-val">'+h.lost+'</div><div class="stat-lbl">Lost</div></div></div></div>'+(h.dogMade||h.dogAtt?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Dog</div><div class="stat-row" style="grid-template-columns:1fr 1fr 1fr 1fr"><div class="stat"><div class="stat-val">'+dp+'</div><div class="stat-lbl">Success</div></div><div class="stat"><div class="stat-val">'+h.dogMade+'</div><div class="stat-lbl">Made</div></div><div class="stat"><div class="stat-val">'+(h.dogMarks||0)+'</div><div class="stat-lbl">Marks</div></div><div class="stat"><div class="stat-val">'+(h.dogBlinds||0)+'</div><div class="stat-lbl">Blinds</div></div></div>'+(h.dogNotes?'<div style="font-size:13px;color:var(--text2);margin-top:8px;font-style:italic">'+h.dogNotes+'</div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Species</div>'+sHTML+'</div>'+(h.notes?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Notes</div><div style="font-size:14px;color:var(--text2);line-height:1.6">'+h.notes+'</div></div>':'')+pH+mapH+'<div style="margin-top:16px"><button class="btn btn-outline" onclick="askAboutHunt(\''+h.id+'\')"><i class="ti ti-message-chatbot"></i> Ask AI about this hunt</button></div>';
+  document.getElementById('detail-content').innerHTML='<div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px">'+ds+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+h.location+'</div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="editHunt(\''+h.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-danger btn-sm" onclick="deleteHunt(\''+h.id+'\')"><i class="ti ti-trash"></i></button></div></div>'+huntLiveHTML(h)+ksHuntCompareHTML(h)+shootH+(h.temp||h.wind||h.sky?'<div class="weather-strip" style="margin-bottom:16px">'+(h.temp?'<div class="weather-item"><i class="ti ti-thermometer"></i><div class="weather-val">'+h.temp+'°</div><div class="weather-lbl">'+(h.tempLow?'High':'Temp')+'</div></div>':'')+(h.tempLow?'<div class="weather-item"><i class="ti ti-temperature-minus"></i><div class="weather-val">'+h.tempLow+'°</div><div class="weather-lbl">Low</div></div>':'')+(h.wind?'<div class="weather-item"><i class="ti ti-wind"></i><div class="weather-val">'+h.wind+(h.windDir?' '+h.windDir:'')+'</div><div class="weather-lbl">Wind</div></div>':'')+(h.sky?'<div class="weather-item"><i class="ti ti-cloud"></i><div class="weather-val" style="font-size:11px">'+h.sky+'</div><div class="weather-lbl">Sky</div></div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Shooting</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+sp+'</div><div class="stat-lbl">Shot %</div></div><div class="stat"><div class="stat-val">'+h.hits+'</div><div class="stat-lbl">Hits</div></div><div class="stat"><div class="stat-val">'+h.shots+'</div><div class="stat-lbl">Shots</div></div></div></div><div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Harvest</div><div class="stat-row three"><div class="stat"><div class="stat-val">'+rp+'</div><div class="stat-lbl">Retrieve %</div></div><div class="stat"><div class="stat-val">'+h.harvested+'</div><div class="stat-lbl">Harvested</div></div><div class="stat"><div class="stat-val">'+h.lost+'</div><div class="stat-lbl">Lost</div></div></div></div>'+(h.dogMade||h.dogAtt?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Dog</div><div class="stat-row" style="grid-template-columns:1fr 1fr 1fr 1fr"><div class="stat"><div class="stat-val">'+dp+'</div><div class="stat-lbl">Success</div></div><div class="stat"><div class="stat-val">'+h.dogMade+'</div><div class="stat-lbl">Made</div></div><div class="stat"><div class="stat-val">'+(h.dogMarks||0)+'</div><div class="stat-lbl">Marks</div></div><div class="stat"><div class="stat-val">'+(h.dogBlinds||0)+'</div><div class="stat-lbl">Blinds</div></div></div>'+(h.dogNotes?'<div style="font-size:13px;color:var(--text2);margin-top:8px;font-style:italic">'+h.dogNotes+'</div>':'')+'</div>':'')+'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Species</div>'+sHTML+'</div>'+(h.notes?'<div style="margin-bottom:16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Notes</div><div style="font-size:14px;color:var(--text2);line-height:1.6">'+h.notes+'</div></div>':'')+pH+mapH+'<div style="margin-top:16px"><button class="btn btn-outline" onclick="askAboutHunt(\''+h.id+'\')"><i class="ti ti-message-chatbot"></i> Ask AI about this hunt</button></div>';
   openSheet('sheet-detail');
   loadHuntPhotos(h.id).then(function(photos){
     var el=document.getElementById('detail-photos-'+h.id);
@@ -2462,7 +2739,7 @@ function askAboutHunt(id){var h=db.hunts.find(function(x){return x.id===id;});if
 function editHunt(id){
   var h=db.hunts.find(function(x){return x.id===id;});if(!h)return;closeSheet();
   setTimeout(function(){
-    editingHuntId=id;currentSpecies=flatToSpecies(h.species);huntPhotos=[];currentLat=h.lat;currentLon=h.lon;
+    editingHuntId=id;convertingUpcomingId=null;pendingLiveMeta=null;currentSpecies=flatToSpecies(h.species);huntPhotos=[];currentLat=h.lat;currentLon=h.lon;
     teardownMap('hunt-map');huntMap=null;huntMarker=null;
     document.getElementById('hunt-sheet-title').textContent='Edit Hunt';
     document.getElementById('hunt-date').value=h.date;document.getElementById('hunt-area').value=h.area||'';document.getElementById('hunt-location').value=h.location;document.getElementById('hunt-type').value=h.type;
@@ -2497,6 +2774,7 @@ async function deleteHunt(id){
 // DASHBOARD
 // ═══════════════════════════════════════════════
 function renderDashboard(){
+  try{renderHuntDayBanner();}catch(e){}
   var season=db.settings.season;var hunts=db.hunts.filter(function(h){return h.season===season;});
   renderDrawsBar();
   document.getElementById('dash-hunts').textContent=hunts.length;
@@ -3072,10 +3350,12 @@ function buildCtx(){
   var ctx='';
   if(aiTools.journal&&db.hunts.length){
     var lm={};db.hunts.forEach(function(h){if(!lm[h.location])lm[h.location]={hunts:0,birds:0,shots:0,hits:0};lm[h.location].hunts++;lm[h.location].birds+=(h.species.reduce(function(b,s){return b+s.count;},0)||h.harvested);lm[h.location].shots+=h.shots;lm[h.location].hits+=h.hits;});
-    ctx+='\n=== JOURNAL ===\ntotalHunts:'+db.hunts.length+',season:'+db.settings.season+',flyway:'+(db.aiSettings&&db.aiSettings.flyway||'unknown')+'\nLocations:'+JSON.stringify(lm)+'\nRecent:'+JSON.stringify(db.hunts.slice(0,8).map(function(h){return{date:h.date,loc:h.location,birds:h.species.reduce(function(b,s){return b+s.count;},0)||h.harvested,shots:h.shots,hits:h.hits,harvested:h.harvested,lost:h.lost,sky:h.sky};}))+'=== END ===';
+    ctx+='\n=== JOURNAL ===\ntotalHunts:'+db.hunts.length+',season:'+db.settings.season+',flyway:'+(db.aiSettings&&db.aiSettings.flyway||'unknown')+'\nLocations:'+JSON.stringify(lm)+'\nRecent:'+JSON.stringify(db.hunts.slice(0,8).map(function(h){return{date:h.date,area:h.area||undefined,loc:h.location,access:h.access||undefined,birds:h.species.reduce(function(b,s){return b+s.count;},0)||h.harvested,shots:h.shots,hits:h.hits,harvested:h.harvested,lost:h.lost,sky:h.sky};}))+'=== END ===';
   }
   if(aiTools.planned&&db.upcoming.length){ctx+='\n=== PLANNED ===\n(conditionsRating = the app\'s own Great/Fair/Rough rating of the forecast for hunting; it is not gear or clothing)\n'+JSON.stringify(db.upcoming.filter(function(u){return!u.logged;}).map(function(u){return{date:u.date,loc:u.location,type:u.type,forecast:{temp:u.forecastTemp,wind:u.forecastWind,sky:u.forecastSky},conditionsRating:u.suitability==='green'?'Great':u.suitability==='yellow'?'Fair':u.suitability?'Rough':undefined};}))+'=== END ===';}
   if(aiTools.journal)ctx+=ksAICtx();
+  if(aiTools.journal&&db.sweatline&&db.sweatline.length)ctx+='\n=== SWEATLINE LOG (my own attempts; outcome blind = got a blind) ===\n'+JSON.stringify(db.sweatline.slice(0,25).map(function(x){return{date:x.date,area:x.area,draw:x.shootOrder||undefined,ticket:x.ticket||undefined,huntersOnTicket:x.partySize||undefined,outcome:x.outcome};}));
+  if(aiTools.journal){var lastLive=(db.hunts||[]).find(function(h){return h.liveEvents&&h.liveEvents.length;});if(lastLive)ctx+='\n=== LIVE TIMELINE of my '+lastLive.date+' hunt ('+(lastLive.area||'')+' '+lastLive.location+') ===\n'+lastLive.liveEvents.map(function(e){return liveTime(e.t)+' '+liveEventText(e);}).join('; ');}
   if(aiTools.docs&&db.aiSettings&&db.aiSettings.docs&&db.aiSettings.docs.length)ctx+='\n=== DOCS ===\n'+db.aiSettings.docs.slice(0,3).map(function(d){return'['+d.name+']:\n'+d.content.slice(0,1500);}).join('\n\n')+'=== END ===';
   return ctx;
 }
