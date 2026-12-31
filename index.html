@@ -299,6 +299,7 @@ input[type=file]{display:none}
 <div class="screen" id="screen-locations">
   <div class="header"><div><div class="header-title">Locations</div></div></div>
   <div class="page-content"><div class="section">
+    <div id="livecams-strip"></div>
     <div class="tabs"><button class="tab active" onclick="switchLocTab('stats',this)">Stats</button><button class="tab" onclick="switchLocTab('map',this)">Map</button><button class="tab" onclick="switchLocTab('trailcam',this)">Trail Cams</button></div>
     <div id="loc-stats-view"><div id="locations-list"></div></div>
     <div id="loc-map-view" style="display:none">
@@ -570,6 +571,25 @@ input[type=file]{display:none}
     <div class="form-group"><label class="form-label">Your Flyway</label><select class="form-input" id="flyway-select"><option value="">Select flyway...</option><option>Pacific Flyway</option><option>Central Flyway</option><option>Mississippi Flyway</option><option>Atlantic Flyway</option></select></div>
     <div class="form-group"><label class="form-label">Reference Documents</label><div id="docs-list"></div><button class="btn btn-outline" style="margin-top:10px" onclick="document.getElementById('doc-input').click()"><i class="ti ti-upload"></i> Upload Document</button><input type="file" id="doc-input" accept=".pdf,.txt,.csv" multiple onchange="uploadDocs(this)"></div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px"><button class="btn btn-primary" onclick="saveAISettings()"><i class="ti ti-device-floppy"></i> Save</button><button class="btn btn-outline" onclick="closeSheet()">Cancel</button></div>
+  </div>
+</div>
+
+<!-- Live cam viewer + settings -->
+<div class="sheet" id="sheet-cam">
+  <div class="sheet-handle"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 18px 0"><div class="sheet-title" id="cam-title" style="padding:0">Live Cam</div><button class="btn btn-outline btn-sm" onclick="closeCam()"><i class="ti ti-x"></i></button></div>
+  <div style="padding:12px 18px 40px;display:flex;flex-direction:column" id="cam-body"></div>
+</div>
+<div class="sheet" id="sheet-cam-settings">
+  <div class="sheet-handle"></div><div class="sheet-title">Live Cams</div>
+  <div style="padding:12px 20px 40px">
+    <div id="cam-settings-list"></div>
+    <div style="font-size:12px;color:var(--text3);margin:16px 0 8px">Add a cam: paste a YouTube link, a stream (.m3u8) link, a snapshot image link, or any web page. Tag it to an area to see it on Hunt Day and planned hunts there.</div>
+    <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="cam-new-name" placeholder="Wister Unit cam"></div>
+    <div class="form-group"><label class="form-label">Link</label><input class="form-input" id="cam-new-link" placeholder="https://…"></div>
+    <div class="form-group"><label class="form-label">Source page (optional, for the open-in-Safari button)</label><input class="form-input" id="cam-new-page" placeholder="https://…"></div>
+    <div class="form-group"><label class="form-label">Area</label><select class="form-input" id="cam-new-area"></select></div>
+    <div style="display:flex;flex-direction:column;gap:10px"><button class="btn btn-primary" onclick="addCam()"><i class="ti ti-plus"></i> Add Cam</button><button class="btn btn-outline" onclick="closeSheet()">Done</button></div>
   </div>
 </div>
 
@@ -1863,13 +1883,14 @@ function showScreen(name,btn){
   if(name==='dashboard')renderDashboard();
   if(name==='hunts')renderHuntsList();
   if(name==='upcoming')renderUpcoming();
+  if(name==='locations')try{renderLiveCams();}catch(e){}
   if(name==='locations')renderLocations();
   if(name==='dog')renderDog();
   if(name==='draws')renderDraws();
   if(name==='stats')renderStats('season');
 }
 function openSheet(id){document.getElementById(id).classList.add('open');document.getElementById('overlay').classList.add('open');}
-function closeSheet(){document.querySelectorAll('.sheet').forEach(function(s){s.classList.remove('open');});document.getElementById('overlay').classList.remove('open');}
+function closeSheet(){try{if(typeof camStop==='function')camStop();}catch(e){}document.querySelectorAll('.sheet').forEach(function(s){s.classList.remove('open');});document.getElementById('overlay').classList.remove('open');}
 
 // ═══════════════════════════════════════════════
 // SHOOT TIME PREVIEW (Plan Hunt form)
@@ -1967,6 +1988,8 @@ function renderLive(){
   var started=L.startedAt?liveTime(L.startedAt):'';
   var head='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2)">Hunt Day · started '+started+'</div><div style="font-family:\'Playfair Display\',serif;font-size:22px;margin-top:2px">'+ksEsc(liveAreaName(u))+(L.blind?' · '+ksEsc(L.blind):'')+'</div></div><div id="live-sync" style="font-size:11px;color:var(--text3);padding-top:4px">Saved</div></div>';
 
+  var camBtns=camButtonsHTML(liveAreaName(u));
+  if(camBtns)head+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px">'+camBtns+'</div>';
   // Step 1 — how did you get in?
   if(!L.access){
     el.innerHTML=head+'<div class="ks-section"><div class="ks-h">How did you get in today?</div>'
@@ -2146,6 +2169,131 @@ function huntUseMyLocation(){
   if(!navigator.geolocation){alert('Location is not available on this device.');return;}
   navigator.geolocation.getCurrentPosition(function(p){initHuntMap(p.coords.latitude,p.coords.longitude);},
     function(err){alert('Couldn\'t get your location: '+(err.message||'permission denied'));},{enableHighAccuracy:true,timeout:15000});
+}
+
+// ═══════════════════════════════════════════════
+// LIVE CAMS — refuge webcams (YouTube embeds, HLS streams, or link-out pages)
+// Stored in db.settings.cams; each cam can be tagged to a kill-sheet area so it
+// shows up on Hunt Day and on planned hunts for that area.
+// ═══════════════════════════════════════════════
+var CAM_DEFAULTS=[
+  {id:'sac-nwr',name:'Sacramento NWR — Pacific Flyway',area:'',type:'youtube',src:'1aPhtRjjzb0',page:'https://www.youtube.com/live/1aPhtRjjzb0'},
+  {id:'emwd-wetlands',name:'EMWD Wetlands',area:'SJWA',type:'hls',
+   src:'https://vstream.command.verkada.com/filter/transcode/v2_252f2299aa932c53cc8f8d916ae302c5/6cb37f63-0949-4c21-bd1e-813827cacccc/low_res/livevideo.m3u8',
+   srcHD:'https://vstream.command.verkada.com/filter/transcode/v2_252f2299aa932c53cc8f8d916ae302c5/6cb37f63-0949-4c21-bd1e-813827cacccc/high_res/livevideo.m3u8',
+   page:'https://www.emwd.org/who-we-are/mission-vision-and-guiding-principles/environmental-stewardship/wetlands-facility'}
+];
+var camHls=null,camTimer=null,camCurrent=null;
+function camList(){return(db.settings&&Array.isArray(db.settings.cams))?db.settings.cams:CAM_DEFAULTS;}
+function camsForArea(areaText){
+  var id=ksMatchArea(areaText||'');if(!id)return[];
+  return camList().filter(function(c){return c.area===id;});
+}
+// Work out what kind of link this is
+function parseCamLink(link){
+  link=(link||'').trim();if(!link)return null;
+  var m=link.match(/(?:youtu\.be\/|youtube\.com\/(?:live\/|embed\/|shorts\/|watch\?(?:.*&)?v=))([A-Za-z0-9_-]{11})/);
+  if(m)return{type:'youtube',src:m[1],page:'https://www.youtube.com/live/'+m[1]};
+  if(/verkada\.com\/embed\.html#/.test(link)){
+    try{var cfg=JSON.parse(decodeURIComponent(link.split('#')[1]));
+      if(cfg.urlSD||cfg.urlHD)return{type:'hls',src:cfg.urlSD||cfg.urlHD,srcHD:cfg.urlHD||null,page:link};}catch(e){}
+  }
+  if(/\.m3u8(\?|$)/i.test(link))return{type:'hls',src:link,page:link};
+  if(/\.(jpe?g|png)(\?|$)/i.test(link))return{type:'image',src:link,page:link};
+  return{type:'page',src:link,page:link};
+}
+function camThumbHTML(c){
+  if(c.type==='youtube')return'<img src="https://i.ytimg.com/vi/'+encodeURIComponent(c.src)+'/hqdefault.jpg" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'">';
+  if(c.type==='image')return'<img src="'+ksEsc(c.src)+'" alt="" style="width:100%;height:100%;object-fit:cover">';
+  return'<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3)"><i class="ti ti-video" style="font-size:30px"></i></div>';
+}
+function camCardHTML(c,wide){
+  return'<div onclick="openCam(\''+c.id+'\')" style="flex-shrink:0;width:'+(wide?'100%':'210px')+';cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden">'
+    +'<div style="position:relative;height:'+(wide?'150px':'118px')+';background:#0a140c">'+camThumbHTML(c)
+    +'<div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:600;letter-spacing:1px;padding:3px 7px;border-radius:6px"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#e5484d;margin-right:5px;vertical-align:middle"></span>LIVE</div>'
+    +'<div style="position:absolute;inset:auto 0 0 0;padding:20px 10px 6px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff"><i class="ti ti-player-play-filled"></i></div></div>'
+    +'<div style="padding:8px 10px"><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ksEsc(c.name)+'</div><div style="font-size:11px;color:var(--text3)">'+(c.area?ksEsc(c.area):'General')+' · '+(c.type==='youtube'?'YouTube':c.type==='hls'?'Live stream':c.type==='image'?'Snapshot':'Web page')+'</div></div></div>';
+}
+function renderLiveCams(){
+  var el=document.getElementById('livecams-strip');if(!el)return;
+  var cams=camList();
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="ks-h" style="margin:0">Live Cams</div><button class="btn btn-outline btn-sm" onclick="openCamSettings()"><i class="ti ti-settings"></i></button></div>'
+    +(cams.length?'<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px">'+cams.map(function(c){return camCardHTML(c,false);}).join('')+'</div>'
+      :'<div style="font-size:12px;color:var(--text3);margin-bottom:14px">No cams yet — tap the gear to add one.</div>');
+}
+function camStop(){
+  if(camTimer){clearTimeout(camTimer);camTimer=null;}
+  if(camHls){try{camHls.destroy();}catch(e){}camHls=null;}
+  var body=document.getElementById('cam-body');if(body)body.innerHTML='';
+}
+var camFromLive=false;
+function openCam(id,hd){
+  var c=camList().find(function(x){return x.id===id;});if(!c)return;
+  var ls=document.getElementById('sheet-live');if(ls&&ls.classList.contains('open'))camFromLive=true;
+  camCurrent=c;camStop();
+  document.getElementById('cam-title').textContent=c.name;
+  var openBtn='<a class="btn btn-outline" style="margin-top:10px;text-align:center;text-decoration:none" href="'+ksEsc(c.page||c.src)+'" target="_blank" rel="noopener"><i class="ti ti-external-link"></i> '+(c.type==='youtube'?'Open on YouTube':'Open on '+(function(){try{return new URL(c.page||c.src).hostname.replace(/^www\./,'');}catch(e){return'source page';}})())+'</a>';
+  var body=document.getElementById('cam-body'),extra='';
+  if(c.type==='youtube'){
+    body.innerHTML='<div style="position:relative;padding-top:56.25%;background:#000;border-radius:12px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(c.src)+'?autoplay=1&mute=1&playsinline=1&rel=0" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
+      +'<div style="font-size:12px;color:var(--text3);margin-top:8px">Starts muted — tap the video for sound. If it says the stream ended, explore.org restarted it with a new link: open it on YouTube and paste the new link in cam settings.</div>'+openBtn;
+  }else if(c.type==='hls'){
+    var src=(hd&&c.srcHD)?c.srcHD:c.src;
+    body.innerHTML='<div style="position:relative;background:#000;border-radius:12px;overflow:hidden"><video id="cam-video" playsinline autoplay muted controls style="width:100%;display:block;min-height:180px"></video>'
+      +'<div id="cam-status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;pointer-events:none">Connecting…</div></div>'
+      +(c.srcHD?'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-outline btn-sm" style="flex:1'+(hd?'':';border-color:var(--accent);color:var(--accent)')+'" onclick="openCam(\''+c.id+'\',false)">SD</button><button class="btn btn-outline btn-sm" style="flex:1'+(hd?';border-color:var(--accent);color:var(--accent)':'')+'" onclick="openCam(\''+c.id+'\',true)">HD</button></div>':'')
+      +openBtn;
+    var v=document.getElementById('cam-video'),st=document.getElementById('cam-status');
+    var fail=function(){if(!st)return;st.style.pointerEvents='auto';st.innerHTML='<div style="text-align:center;padding:16px"><i class="ti ti-video-off" style="font-size:28px"></i><div style="margin-top:6px">Camera offline, or this stream can\'t be shown inside the app.</div><div style="font-size:11px;color:#999;margin-top:4px">Use the open button below.</div></div>';};
+    v.addEventListener('playing',function(){if(camTimer){clearTimeout(camTimer);camTimer=null;}if(st)st.style.display='none';});
+    v.addEventListener('error',fail);
+    camTimer=setTimeout(fail,15000);
+    if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;}
+    else{ksLoadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').then(function(){
+        if(!window.Hls||!Hls.isSupported()){fail();return;}
+        camHls=new Hls();camHls.on(Hls.Events.ERROR,function(e,d){if(d&&d.fatal)fail();});camHls.loadSource(src);camHls.attachMedia(v);
+      }).catch(fail);}
+  }else if(c.type==='image'){
+    var bust=function(){return c.src+(c.src.indexOf('?')>=0?'&':'?')+'t='+Date.now();};
+    body.innerHTML='<img id="cam-img" src="'+ksEsc(bust())+'" style="width:100%;border-radius:12px;background:#000" alt=""><div style="font-size:12px;color:var(--text3);margin-top:6px">Refreshes every 10 seconds.</div>'+openBtn;
+    var tick=function(){var im=document.getElementById('cam-img');if(!im)return;im.src=bust();camTimer=setTimeout(tick,10000);};camTimer=setTimeout(tick,10000);
+  }else{
+    body.innerHTML='<div style="font-size:13px;color:var(--text2)">This cam\'s site doesn\'t let other apps show its video, so it opens in Safari.</div>'+openBtn;
+  }
+  openSheet('sheet-cam');
+}
+function closeCam(){camStop();closeSheet();if(camFromLive&&liveId){camFromLive=false;setTimeout(function(){renderLive();openSheet('sheet-live');},150);}}
+// ── Settings ─────────────────────────────────────────────────────
+function openCamSettings(){renderCamSettings();openSheet('sheet-cam-settings');}
+function saveCams(list){db.settings.cams=list;saveDB();renderLiveCams();renderCamSettings();}
+function renderCamSettings(){
+  var areaOpts=function(sel){return'<option value="">General (no area)</option>'+ksAreas().map(function(a){return'<option value="'+a.id+'"'+(a.id===sel?' selected':'')+'>'+ksEsc(a.id)+'</option>';}).join('');};
+  document.getElementById('cam-settings-list').innerHTML=camList().map(function(c,i){
+    return'<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;gap:8px;align-items:center"><input class="form-input" style="flex:1" value="'+ksEsc(c.name)+'" onchange="camEdit('+i+',\'name\',this.value)">'
+      +'<button class="btn btn-outline btn-sm" onclick="camRemove('+i+')"><i class="ti ti-trash"></i></button></div>'
+      +'<div style="display:flex;gap:8px;margin-top:6px;align-items:center"><select class="form-input" style="flex:1" onchange="camEdit('+i+',\'area\',this.value)">'+areaOpts(c.area)+'</select>'
+      +'<button class="btn btn-outline btn-sm" onclick="camReplaceLink('+i+')">Change link</button></div></div>';
+  }).join('')||'<div style="font-size:12px;color:var(--text3)">No cams.</div>';
+  document.getElementById('cam-new-area').innerHTML=areaOpts('');
+}
+function camEdit(i,key,val){var list=camList().slice();list[i]=Object.assign({},list[i]);list[i][key]=val;saveCams(list);}
+function camRemove(i){var list=camList().slice();if(!confirm('Remove "'+list[i].name+'"?'))return;list.splice(i,1);saveCams(list);}
+function camReplaceLink(i){
+  var list=camList().slice(),c=list[i];var link=prompt('Paste the new link for "'+c.name+'"',c.page||c.src);if(!link)return;
+  var p=parseCamLink(link);if(!p)return;list[i]=Object.assign({},c,p);if(p.type!=='hls')delete list[i].srcHD;saveCams(list);
+}
+function addCam(){
+  var name=document.getElementById('cam-new-name').value.trim(),link=document.getElementById('cam-new-link').value.trim(),page=document.getElementById('cam-new-page').value.trim();
+  var p=parseCamLink(link);if(!name||!p){alert('Enter a name and a link.');return;}
+  if(page)p.page=page;
+  var list=camList().slice();list.push(Object.assign({id:'cam-'+Date.now(),name:name,area:document.getElementById('cam-new-area').value},p));
+  ['cam-new-name','cam-new-link','cam-new-page'].forEach(function(id){document.getElementById(id).value='';});
+  saveCams(list);
+}
+// Small "Live cam" buttons for Hunt Day / planned hunts
+function camButtonsHTML(areaText){
+  var cams=camsForArea(areaText);if(!cams.length)return'';
+  return cams.map(function(c){return'<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openCam(\''+c.id+'\')"><i class="ti ti-video"></i> '+ksEsc(c.name)+'</button>';}).join('');
 }
 
 function getNextUpcoming(){
@@ -2469,7 +2617,7 @@ function renderUpcomingFiltered(f){
     var sc=u.suitability==='green'?'badge-green':u.suitability==='yellow'?'badge-gold':'badge-red';
     var shootHTML='';
     if(u.lat){var tt=getSunTimes(u.date,parseFloat(u.lat),parseFloat(u.lon));if(tt){var ssd=u.manualShootStart?fmtTimeStr(u.manualShootStart,u.date):new Date(tt.sunrise.getTime()-30*60000);var sed=u.manualShootEnd?fmtTimeStr(u.manualShootEnd,u.date):tt.sunset;shootHTML='<div class="shoot-block" style="margin-top:10px"><div class="shoot-block-title"><i class="ti ti-sun" style="color:var(--sunrise)"></i> Shooting Hours '+(u.manualShootStart?'<span class="manual-badge">Manual</span>':'<span style="font-size:9px;color:var(--text3)">(½ hr before sunrise)</span>')+'</div>'+(tt.sunrise&&!u.manualShootStart?'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunrise" style="color:var(--sunrise)"></i>Sunrise</div><div class="shoot-val c-sunrise">'+fmt12(tt.sunrise)+'</div></div>':'')+'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-alarm" style="color:var(--accent)"></i>Shoot Start</div><div class="shoot-val c-shoot">'+fmt12(ssd)+'</div></div>'+(sed?'<div class="shoot-row"><div class="shoot-label"><i class="ti ti-sunset" style="color:var(--sunset)"></i>'+(u.manualShootEnd?'Shoot End':'Sunset')+'</div><div class="shoot-val c-sunset">'+fmt12(sed)+'</div></div>':'')+'</div>';}}else{shootHTML='<div style="font-size:12px;color:var(--text3);margin-top:8px;padding:8px;background:var(--bg3);border-radius:8px"><i class="ti ti-info-circle"></i> Add GPS to calculate shoot times</div>';}
-    return'<div class="upcoming-card"><div class="hunt-item-header"><div><div class="hunt-date-lbl">'+ds+' &middot; '+formatTime(u.time||'05:00')+'</div><div class="hunt-location">'+u.location+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+u.type.charAt(0).toUpperCase()+u.type.slice(1)+(u.party&&u.party.length?' &middot; '+u.party.join(', '):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">'+(u.logged?'<span class="badge badge-green">Logged</span>':isPast?'<span class="badge badge-red">Needs Log</span>':isToday?'<span class="badge badge-green">Today</span>':'<span class="badge badge-blue">Planned</span>')+(u.suitability?'<span class="badge '+sc+'">'+(u.suitability==='green'?'Great':u.suitability==='yellow'?'Fair':'Rough')+'</span>':'')+'</div></div>'+(isToday?'<button class="btn btn-primary" style="margin-top:10px" onclick="startHunt(\''+u.id+'\')"><i class="ti ti-'+(u.live&&!u.live.endedAt?'player-play':'flag')+'"></i> '+(u.live&&!u.live.endedAt?'Resume Hunt':'Start Hunt')+'</button>':'')+shootHTML+(u.forecastTemp?'<div style="display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap"><div class="forecast-chip"><i class="ti ti-thermometer" style="color:var(--accent2)"></i>'+u.forecastTemp+(u.forecastTempLow?'&deg;/'+u.forecastTempLow+'&deg;F':'&deg;F')+'</div><div class="forecast-chip"><i class="ti ti-wind" style="color:var(--accent2)"></i>'+u.forecastWind+'mph'+(u.forecastWindDir?' '+u.forecastWindDir:'')+'</div>'+(u.forecastSky?'<div class="forecast-chip"><i class="ti ti-cloud" style="color:var(--accent2)"></i>'+u.forecastSky+'</div>':'')+'</div>'+trendHTML(u):'')+gearChipHTML(u)+(u.lat?'<div class="map-wrap" style="height:140px;margin-top:10px" id="up-card-map-wrap-'+u.id+'"><div id="up-card-map-'+u.id+'" style="width:100%;height:100%;background:var(--bg3)"></div></div>':'')+'<div class="upcoming-actions">'+(u.logged?'':'<button class="btn btn-info btn-sm" style="flex:1" onclick="recheckForecast(\''+u.id+'\')"><i class="ti ti-refresh"></i> Forecast</button><button class="btn btn-primary btn-sm" style="flex:1" onclick="convertToJournal(\''+u.id+'\')"><i class="ti ti-notebook"></i> Log It</button>')+'<button class="btn btn-outline btn-sm" onclick="editUpcoming(\''+u.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline btn-sm" onclick="duplicateUpcoming(\''+u.id+'\')"><i class="ti ti-copy"></i></button><button class="btn btn-outline btn-sm" onclick="deleteUpcoming(\''+u.id+'\')"><i class="ti ti-trash"></i></button></div></div>';
+    return'<div class="upcoming-card"><div class="hunt-item-header"><div><div class="hunt-date-lbl">'+ds+' &middot; '+formatTime(u.time||'05:00')+'</div><div class="hunt-location">'+u.location+'</div><div style="font-size:12px;color:var(--text3);margin-top:2px">'+u.type.charAt(0).toUpperCase()+u.type.slice(1)+(u.party&&u.party.length?' &middot; '+u.party.join(', '):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">'+(u.logged?'<span class="badge badge-green">Logged</span>':isPast?'<span class="badge badge-red">Needs Log</span>':isToday?'<span class="badge badge-green">Today</span>':'<span class="badge badge-blue">Planned</span>')+(u.suitability?'<span class="badge '+sc+'">'+(u.suitability==='green'?'Great':u.suitability==='yellow'?'Fair':'Rough')+'</span>':'')+'</div></div>'+(camButtonsHTML(u.area||u.location)?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+camButtonsHTML(u.area||u.location)+'</div>':'')+(isToday?'<button class="btn btn-primary" style="margin-top:10px" onclick="startHunt(\''+u.id+'\')"><i class="ti ti-'+(u.live&&!u.live.endedAt?'player-play':'flag')+'"></i> '+(u.live&&!u.live.endedAt?'Resume Hunt':'Start Hunt')+'</button>':'')+shootHTML+(u.forecastTemp?'<div style="display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap"><div class="forecast-chip"><i class="ti ti-thermometer" style="color:var(--accent2)"></i>'+u.forecastTemp+(u.forecastTempLow?'&deg;/'+u.forecastTempLow+'&deg;F':'&deg;F')+'</div><div class="forecast-chip"><i class="ti ti-wind" style="color:var(--accent2)"></i>'+u.forecastWind+'mph'+(u.forecastWindDir?' '+u.forecastWindDir:'')+'</div>'+(u.forecastSky?'<div class="forecast-chip"><i class="ti ti-cloud" style="color:var(--accent2)"></i>'+u.forecastSky+'</div>':'')+'</div>'+trendHTML(u):'')+gearChipHTML(u)+(u.lat?'<div class="map-wrap" style="height:140px;margin-top:10px" id="up-card-map-wrap-'+u.id+'"><div id="up-card-map-'+u.id+'" style="width:100%;height:100%;background:var(--bg3)"></div></div>':'')+'<div class="upcoming-actions">'+(u.logged?'':'<button class="btn btn-info btn-sm" style="flex:1" onclick="recheckForecast(\''+u.id+'\')"><i class="ti ti-refresh"></i> Forecast</button><button class="btn btn-primary btn-sm" style="flex:1" onclick="convertToJournal(\''+u.id+'\')"><i class="ti ti-notebook"></i> Log It</button>')+'<button class="btn btn-outline btn-sm" onclick="editUpcoming(\''+u.id+'\')"><i class="ti ti-edit"></i></button><button class="btn btn-outline btn-sm" onclick="duplicateUpcoming(\''+u.id+'\')"><i class="ti ti-copy"></i></button><button class="btn btn-outline btn-sm" onclick="deleteUpcoming(\''+u.id+'\')"><i class="ti ti-trash"></i></button></div></div>';
   }).join('');
   list.forEach(function(u){
     if(!u.lat)return;
