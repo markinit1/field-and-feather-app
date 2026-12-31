@@ -2181,8 +2181,19 @@ var CAM_DEFAULTS=[
   {id:'emwd-wetlands',name:'EMWD Wetlands',area:'SJWA',type:'hls',
    src:'https://vstream.command.verkada.com/filter/transcode/v2_252f2299aa932c53cc8f8d916ae302c5/6cb37f63-0949-4c21-bd1e-813827cacccc/low_res/livevideo.m3u8',
    srcHD:'https://vstream.command.verkada.com/filter/transcode/v2_252f2299aa932c53cc8f8d916ae302c5/6cb37f63-0949-4c21-bd1e-813827cacccc/high_res/livevideo.m3u8',
-   page:'https://www.emwd.org/who-we-are/mission-vision-and-guiding-principles/environmental-stewardship/wetlands-facility'}
+   page:'https://www.emwd.org/who-we-are/mission-vision-and-guiding-principles/environmental-stewardship/wetlands-facility'},
+  {id:'wcwd-rice',name:'Western Canal Rice Fields — Oroville',area:'',type:'iframe',src:'https://camstreamer.com/embed/0aaa4e58c91df66/S-16956?rel=0&showinfo=0',page:'https://camstreamer.com/live/stream/5032-western-canal-water-district'},
+  {id:'bolsa-chica',name:'Bolsa Chica Wetlands',area:'',type:'page',src:'https://bolsachica.org/camera/',page:'https://bolsachica.org/camera/',note:'Streams 9 AM–4 PM only (Interpretive Center hours).'},
+  {id:'salton-sea',name:'Salton Sea Platform (NASA JPL)',area:'IWA',type:'page',src:'https://saltonsea.jpl.nasa.gov/camera',page:'https://saltonsea.jpl.nasa.gov/camera',note:'Still photos, updated every hour in daylight. Pick a day on the page to see them.'}
 ];
+var CAM_ORIGINAL_IDS=['sac-nwr','emwd-wetlands'];
+// People who already edited their cam list still get newly built-in cams once
+function camMergeDefaults(){
+  if(!db.settings||!Array.isArray(db.settings.cams))return;
+  var seen=db.settings.camDefaultsSeen||CAM_ORIGINAL_IDS.slice(),added=false;
+  CAM_DEFAULTS.forEach(function(d){if(seen.indexOf(d.id)<0){seen.push(d.id);if(!db.settings.cams.some(function(c){return c.id===d.id;})){db.settings.cams.push(Object.assign({},d));}added=true;}});
+  if(added||!db.settings.camDefaultsSeen){db.settings.camDefaultsSeen=seen;saveDB();}
+}
 var camHls=null,camTimer=null,camCurrent=null;
 function camList(){return(db.settings&&Array.isArray(db.settings.cams))?db.settings.cams:CAM_DEFAULTS;}
 function camsForArea(areaText){
@@ -2198,6 +2209,7 @@ function parseCamLink(link){
     try{var cfg=JSON.parse(decodeURIComponent(link.split('#')[1]));
       if(cfg.urlSD||cfg.urlHD)return{type:'hls',src:cfg.urlSD||cfg.urlHD,srcHD:cfg.urlHD||null,page:link};}catch(e){}
   }
+  if(/camstreamer\.com\/embed\//.test(link))return{type:'iframe',src:link,page:link};
   if(/\.m3u8(\?|$)/i.test(link))return{type:'hls',src:link,page:link};
   if(/\.(jpe?g|png)(\?|$)/i.test(link))return{type:'image',src:link,page:link};
   return{type:'page',src:link,page:link};
@@ -2212,10 +2224,11 @@ function camCardHTML(c,wide){
     +'<div style="position:relative;height:'+(wide?'150px':'118px')+';background:#0a140c">'+camThumbHTML(c)
     +'<div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:600;letter-spacing:1px;padding:3px 7px;border-radius:6px"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#e5484d;margin-right:5px;vertical-align:middle"></span>LIVE</div>'
     +'<div style="position:absolute;inset:auto 0 0 0;padding:20px 10px 6px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff"><i class="ti ti-player-play-filled"></i></div></div>'
-    +'<div style="padding:8px 10px"><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ksEsc(c.name)+'</div><div style="font-size:11px;color:var(--text3)">'+(c.area?ksEsc(c.area):'General')+' · '+(c.type==='youtube'?'YouTube':c.type==='hls'?'Live stream':c.type==='image'?'Snapshot':'Web page')+'</div></div></div>';
+    +'<div style="padding:8px 10px"><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ksEsc(c.name)+'</div><div style="font-size:11px;color:var(--text3)">'+(c.area?ksEsc(c.area):'General')+' · '+(c.type==='youtube'?'YouTube':c.type==='hls'||c.type==='iframe'?'Live stream':c.type==='image'?'Snapshot':'Opens in Safari')+'</div></div></div>';
 }
 function renderLiveCams(){
   var el=document.getElementById('livecams-strip');if(!el)return;
+  try{camMergeDefaults();}catch(e){}
   var cams=camList();
   el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="ks-h" style="margin:0">Live Cams</div><button class="btn btn-outline btn-sm" onclick="openCamSettings()"><i class="ti ti-settings"></i></button></div>'
     +(cams.length?'<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px">'+cams.map(function(c){return camCardHTML(c,false);}).join('')+'</div>'
@@ -2253,19 +2266,23 @@ function openCam(id,hd){
         if(!window.Hls||!Hls.isSupported()){fail();return;}
         camHls=new Hls();camHls.on(Hls.Events.ERROR,function(e,d){if(d&&d.fatal)fail();});camHls.loadSource(src);camHls.attachMedia(v);
       }).catch(fail);}
+  }else if(c.type==='iframe'){
+    body.innerHTML='<div style="position:relative;padding-top:56.25%;background:#000;border-radius:12px;overflow:hidden"><iframe src="'+ksEsc(c.src)+'" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
+      +'<div style="font-size:12px;color:var(--text3);margin-top:8px">If the player stays blank, use the button below.</div>'+openBtn;
   }else if(c.type==='image'){
     var bust=function(){return c.src+(c.src.indexOf('?')>=0?'&':'?')+'t='+Date.now();};
     body.innerHTML='<img id="cam-img" src="'+ksEsc(bust())+'" style="width:100%;border-radius:12px;background:#000" alt=""><div style="font-size:12px;color:var(--text3);margin-top:6px">Refreshes every 10 seconds.</div>'+openBtn;
     var tick=function(){var im=document.getElementById('cam-img');if(!im)return;im.src=bust();camTimer=setTimeout(tick,10000);};camTimer=setTimeout(tick,10000);
   }else{
-    body.innerHTML='<div style="font-size:13px;color:var(--text2)">This cam\'s site doesn\'t let other apps show its video, so it opens in Safari.</div>'+openBtn;
+    body.innerHTML='<div style="font-size:13px;color:var(--text2)">This cam opens on its own website.</div>'+openBtn;
   }
+  if(c.note)body.insertAdjacentHTML('afterbegin','<div style="font-size:12px;color:var(--text3);margin-bottom:8px"><i class="ti ti-info-circle"></i> '+ksEsc(c.note)+'</div>');
   openSheet('sheet-cam');
 }
 function closeCam(){camStop();closeSheet();if(camFromLive&&liveId){camFromLive=false;setTimeout(function(){renderLive();openSheet('sheet-live');},150);}}
 // ── Settings ─────────────────────────────────────────────────────
 function openCamSettings(){renderCamSettings();openSheet('sheet-cam-settings');}
-function saveCams(list){db.settings.cams=list;saveDB();renderLiveCams();renderCamSettings();}
+function saveCams(list){db.settings.cams=list;db.settings.camDefaultsSeen=CAM_DEFAULTS.map(function(d){return d.id;});saveDB();renderLiveCams();renderCamSettings();}
 function renderCamSettings(){
   var areaOpts=function(sel){return'<option value="">General (no area)</option>'+ksAreas().map(function(a){return'<option value="'+a.id+'"'+(a.id===sel?' selected':'')+'>'+ksEsc(a.id)+'</option>';}).join('');};
   document.getElementById('cam-settings-list').innerHTML=camList().map(function(c,i){
