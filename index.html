@@ -2183,14 +2183,17 @@ var CAM_DEFAULTS=[
    srcHD:'https://vstream.command.verkada.com/filter/transcode/v2_252f2299aa932c53cc8f8d916ae302c5/6cb37f63-0949-4c21-bd1e-813827cacccc/high_res/livevideo.m3u8',
    page:'https://www.emwd.org/who-we-are/mission-vision-and-guiding-principles/environmental-stewardship/wetlands-facility'},
   {id:'wcwd-rice',name:'Western Canal Rice Fields — Oroville',area:'',type:'iframe',src:'https://camstreamer.com/embed/0aaa4e58c91df66/S-16956?rel=0&showinfo=0',page:'https://camstreamer.com/live/stream/5032-western-canal-water-district'},
-  {id:'bolsa-chica',name:'Bolsa Chica Wetlands',area:'',type:'page',src:'https://bolsachica.org/camera/',page:'https://bolsachica.org/camera/',note:'Streams 9 AM–4 PM only (Interpretive Center hours).'},
   {id:'salton-sea',name:'Salton Sea Platform (NASA JPL)',area:'IWA',type:'page',src:'https://saltonsea.jpl.nasa.gov/camera',page:'https://saltonsea.jpl.nasa.gov/camera',note:'Still photos, updated every hour in daylight. Pick a day on the page to see them.'}
 ];
 var CAM_ORIGINAL_IDS=['sac-nwr','emwd-wetlands'];
+var CAM_RETIRED=['bolsa-chica']; // built-in cams whose source went away (Bolsa Chica camera page removed Dec 2026)
 // People who already edited their cam list still get newly built-in cams once
 function camMergeDefaults(){
   if(!db.settings||!Array.isArray(db.settings.cams))return;
   var seen=db.settings.camDefaultsSeen||CAM_ORIGINAL_IDS.slice(),added=false;
+  var before=db.settings.cams.length;
+  db.settings.cams=db.settings.cams.filter(function(c){return CAM_RETIRED.indexOf(c.id)<0;});
+  if(db.settings.cams.length!==before)added=true;
   CAM_DEFAULTS.forEach(function(d){if(seen.indexOf(d.id)<0){seen.push(d.id);if(!db.settings.cams.some(function(c){return c.id===d.id;})){db.settings.cams.push(Object.assign({},d));}added=true;}});
   if(added||!db.settings.camDefaultsSeen){db.settings.camDefaultsSeen=seen;saveDB();}
 }
